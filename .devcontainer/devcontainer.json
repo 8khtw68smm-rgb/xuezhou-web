@@ -1,0 +1,33 @@
+{
+  "name": "xuezhou",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
+  },
+  "containerEnv": {
+    "UPSTREAM": "https://api.deepseek.com/v1",
+    "UPSTREAM_KEY": "REPLACE_WITH_YOUR_KEY",
+    "MODEL_ALLOW": "deepseek-flash",
+    "DEFAULT_MODEL": "deepseek-flash",
+    "REASONING_EFFORT": "none",
+    "PER_REQ_TOKEN_LIMIT": "10000",
+    "DAILY_TOKEN_LIMIT": "60000",
+    "DAILY_LIMIT": "80",
+    "PORT": "8787",
+    "PAGE_DIR": "/workspaces/xuezhou",
+    "PAGE_INDEX": "index.html",
+    "RES_INDEX": "/workspaces/xuezhou/data/resources.json"
+  },
+  "postCreateCommand": "cd /workspaces/xuezhou && (setsid nohup python3 proxy.py > /tmp/xz.log 2>&1 < /dev/null &) ; sleep 1 ; echo boot-ok",
+  "postStartCommand": "cd /workspaces/xuezhou && (setsid nohup python3 proxy.py > /tmp/xz.log 2>&1 < /dev/null &) ; sleep 1 ; echo boot-ok",
+  "portsAttributes": {
+    "8787": {
+      "label": "xuezhou",
+      "visibility": "public",
+      "onAutoForward": "silent",
+      "protocol": "http"
+    }
+  }
+}
