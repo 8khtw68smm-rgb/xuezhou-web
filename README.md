@@ -1,6 +1,8 @@
-# 学舟 · 大学生期末 AI 助教
+# 缪斯 Muse · 大学生期末 AI 助教
 
 纯 Python 标准库后端 + 单文件前端，零第三方依赖。
+
+面向大学生的期末备考助教：输入科目 → 自动检索开放教材与题库 → 按题型分值拆考点 → 分层精讲与练习。
 
 ## 在 Codespace 里启动
 容器启动时会自动执行 `.devcontainer/devcontainer.json` 的 `postStartCommand`，把后端拉在 8787 端口。
