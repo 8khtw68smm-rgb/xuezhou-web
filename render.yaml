@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: xuezhou
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: "python3 -V"
+    startCommand: "python3 proxy.py"
+    healthCheckPath: /v1/models
+    envVars:
+      - key: UPSTREAM
+        value: https://api.deepseek.com/v1
+      - key: UPSTREAM_KEY
+        sync: false
+      - key: MODEL_ALLOW
+        value: deepseek-flash
+      - key: DEFAULT_MODEL
+        value: deepseek-flash
+      - key: REASONING_EFFORT
+        value: none
+      - key: PER_REQ_TOKEN_LIMIT
+        value: "10000"
+      - key: DAILY_TOKEN_LIMIT
+        value: "60000"
+      - key: DAILY_LIMIT
+        value: "80"
+      - key: PAGE_DIR
+        value: .
+      - key: PAGE_INDEX
+        value: index.html
+      - key: RES_INDEX
+        value: ./data/resources.json
