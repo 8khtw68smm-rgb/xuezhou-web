@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学舟 · 大学生期末 AI 助教（免费开源模型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root{
+    --bg:#0d1220; --card:#161c2e; --card2:#1c2438; --line:#2a3654;
+    --fg:#e8ecf6; --muted:#93a0ba; --accent:#4f8cff; --accent2:#22c1a0;
+    --gold:#e6b566; --red:#ff6b6b; --green:#4ade80; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1000px 500px at 50% -10%, #1a2440 0%, transparent 60%), var(--bg);
+    color:var(--fg); min-height:100vh; line-height:1.7}
+  .wrap{max-width:1120px;margin:0 auto;padding:32px 20px 60px}
+  header{text-align:center;margin-bottom:24px}
+  .badge{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--gold);
+    border:1px solid var(--gold);border-radius:999px;padding:4px 14px;margin-bottom:12px}
+  h1{font-size:36px;font-weight:800}
+  h1 .n{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--muted);margin-top:6px;font-size:14px}
+  .modelbadge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;
+    color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  .modelbadge .dot{width:7px;height:7px;border-radius:50%;background:#6b7791}
+  .modelbadge.ok .dot{background:var(--green);box-shadow:0 0 6px rgba(74,222,128,.8)}
+  .modelbadge.bad .dot{background:var(--red)}
+  .modelbadge a{color:var(--accent);text-decoration:none}
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:18px}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .panel h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .panel h2 .ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .book{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.15s}
+  .book:hover{border-color:var(--accent)}
+  .book.active{border-color:var(--accent);background:rgba(79,140,255,.08)}
+  .book b{display:block;font-size:14px}
+  .book small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .btn{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--fg);
+    border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer;transition:.15s;text-align:center}
+  .btn:hover{border-color:var(--accent)}
+  .btn.pri{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:none;font-weight:700}
+  .btn.pri:hover{filter:brightness(1.08)}
+  .btn.full{width:100%}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:8px 14px;border-radius:10px;font-size:13.5px;cursor:pointer;
+    background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .view{display:none}
+  .view.show{display:block}
+  .chatbox{display:flex;flex-direction:column;height:520px}
+  .msgs{flex:1;overflow-y:auto;padding:8px 4px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:85%;padding:11px 14px;border-radius:14px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .msg.user{align-self:flex-end;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+  .msg.ai{align-self:flex-start;background:var(--card2);border:1px solid var(--line)}
+  .msg.ai .txt p{margin:6px 0}
+  .msg.ai .txt b{color:var(--gold)}
+  .chatin{display:flex;gap:10px;margin-top:10px}
+  .chatin textarea{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:11px 14px;font-size:14px;color:var(--fg);outline:none;resize:none;height:56px}
+  .chatin textarea:focus{border-color:var(--accent)}
+  .status{font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
+  .status .spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);
+    border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .quiz-q{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  .quiz-q .q{font-size:14.5px;margin-bottom:10px}
+  .quiz-q .opt{display:block;margin:4px 0;font-size:13.5px;cursor:pointer;padding:6px 10px;border-radius:8px}
+  .quiz-q .opt:hover{background:rgba(79,140,255,.1)}
+  .quiz-q .opt.sel{background:rgba(79,140,255,.18);border:1px solid var(--accent)}
+  .quiz-q .opt.correct{background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.6);color:#c7f9d5}
+  .quiz-q .opt.wrong{background:rgba(255,107,107,.14);border:1px solid rgba(255,107,107,.6);color:#ffc9c9}
+  .quiz-q .ans{display:none;font-size:13px;color:var(--green);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .quiz-q .ans.show{display:block}
+  .tip{background:rgba(230,181,102,.08);border:1px solid rgba(230,181,102,.3);
+    border-radius:10px;padding:11px 14px;font-size:12.5px;color:var(--gold);margin-top:12px}
+  textarea.paste{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:12px;font-size:13.5px;color:var(--fg);outline:none;min-height:120px;font-family:inherit;line-height:1.6;box-sizing:border-box}
+  .src-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:9px}
+  .src-row .l b{display:block;font-size:13.5px}
+  .src-row .l small{display:block;font-size:11.5px;color:var(--muted)}
+  .src-row a{color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}
+  .src-row a:hover{text-decoration:underline}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+  footer a{color:var(--gold)}
+  /* 公式：手写版渲染 */
+  .md-body .katex{font-size:1.2em;color:#ffe1a8;}
+  .md-body .katex *{font-family:"Kalam","Caveat","Comic Sans MS","STKaiti","KaiTi","楷体","KaTeX_Main","KaTeX_Math",cursive !important;}
+  .md-body .katex .mord,.md-body .katex .mbin,.md-body .katex .mrel,
+  .md-body .katex .mop,.md-body .katex .vlist-t,.md-body .katex .mfrac,
+  .md-body .katex .msupsub,.md-body .katex .minner,.md-body .katex .mord.text{
+    font-family:"Kalam","Caveat","STKaiti","KaiTi","楷体","KaTeX_Main","KaTeX_Math",cursive !important;}
+  .md-body .katex-display{margin:12px 0;padding:10px 14px;background:rgba(79,140,255,.06);
+    border:1px solid rgba(79,140,255,.25);border-radius:10px;overflow-x:auto}
+  .plain-explain{font-family:"Kalam","Caveat","STKaiti","KaiTi","楷体",cursive;
+    font-weight:700;font-size:1.1em;color:#ffd479;line-height:1.8;
+    background:rgba(230,181,102,.1);border-left:3px solid var(--gold);
+    padding:10px 14px;margin:8px 0;border-radius:8px}
+  .skeleton{font-family:"Kalam","Caveat","STKaiti","KaiTi","楷体",cursive;
+    font-weight:700;font-size:1.2em;color:#ffb347;letter-spacing:.02em;
+    background:rgba(255,179,71,.08);border:1px dashed rgba(255,179,71,.45);
+    padding:10px 14px;margin:8px 0;border-radius:8px;line-height:1.9;word-break:break-word}
+  .hand-formula{font-family:"Kalam","Caveat","STKaiti","KaiTi","楷体",cursive;
+    font-weight:700;font-size:1.2em;color:#ffb347;letter-spacing:.03em}
+  .ex-block{margin:8px 0;display:flex;flex-direction:column;gap:8px}
+  .ex{background:rgba(79,140,255,.06);border:1px solid rgba(79,140,255,.22);border-radius:10px;padding:10px 13px}
+  .ex .ex-f{font-size:14.5px;font-weight:700;color:#dbe6ff;line-height:1.65}
+  .ex .ex-z{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.6}
+  .warn{background:rgba(255,107,107,.09);border-left:3px solid var(--red);border-radius:8px;
+    padding:9px 13px;margin:6px 0;font-size:13.5px;color:#ffc9c9}
+  .target{background:rgba(79,140,255,.1);border-left:3px solid var(--accent);border-radius:8px;
+    padding:9px 13px;margin:6px 0;font-size:13.5px;color:#cfdcff}
+  .memo{background:rgba(34,193,160,.1);border-left:3px solid var(--accent2);border-radius:8px;
+    padding:9px 13px;margin:6px 0;font-size:13.5px;color:#b9f0e4}
+  .phon{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--violet);
+    background:rgba(167,139,250,.08);border-radius:6px;padding:6px 10px;margin:6px 0}
+  .kpoint{font-weight:800;font-size:16px;color:var(--accent);margin:14px 0 6px;
+    padding:4px 0 4px 10px;border-left:4px solid var(--accent)}
+  .kpoint-sm{font-weight:700;font-size:14.5px;color:var(--accent2);margin:10px 0 4px}
+  .step-card{background:var(--card2);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;margin-bottom:14px;animation:fadein .3s}
+  .step-card .step-tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;padding:3px 10px;margin-bottom:10px}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .opts{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .opt-item{font-size:13.5px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(255,255,255,.02);cursor:pointer;transition:.15s;line-height:1.6}
+  .opt-item:hover{border-color:var(--accent);background:rgba(79,140,255,.08)}
+  .opt-item.sel{border-color:var(--accent);background:rgba(79,140,255,.18)}
+  .opt-item.correct{border-color:rgba(74,222,128,.7);background:rgba(74,222,128,.14);color:#c7f9d5}
+  .opt-item.wrong{border-color:rgba(255,107,107,.7);background:rgba(255,107,107,.14);color:#ffc9c9}
+  .ai-ans{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+  .ai-ans.show{display:block}
+  .mark-ok{color:var(--green);font-weight:700}
+  .mark-no{color:var(--red);font-weight:700}
+  .switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);
+    cursor:pointer;user-select:none;background:var(--card2);border:1px solid var(--line);
+    border-radius:999px;padding:5px 12px;transition:.15s}
+  .switch:hover{border-color:var(--accent2)}
+  .switch input{accent-color:#22c1a0;cursor:pointer}
+  .chip{display:inline-block;font-size:12.5px;color:var(--accent2);background:rgba(34,193,160,.1);
+    border:1px solid rgba(34,193,160,.3);border-radius:999px;padding:4px 12px;margin:4px 6px 0 0;cursor:pointer}
+  .chip:hover{background:rgba(34,193,160,.2)}
+  .chip.blue{color:#9ec2ff;background:rgba(79,140,255,.1);border-color:rgba(79,140,255,.35)}
+  .chip.blue:hover{background:rgba(79,140,255,.2)}
+  /* 学科模式 */
+  .modebox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .modebox .lbl{font-size:12.5px;color:var(--muted);margin-bottom:7px}
+  .pills{display:flex;gap:6px}
+  .pill{flex:1;text-align:center;font-size:12.5px;padding:6px 0;border-radius:8px;cursor:pointer;
+    background:var(--card2);border:1px solid var(--line);color:var(--muted);transition:.15s}
+  .pill:hover{border-color:var(--accent)}
+  .pill.active{background:rgba(79,140,255,.18);border-color:var(--accent);color:#cfe0ff;font-weight:700}
+  .modehint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+  /* AI 接入表单 */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:13.5px;color:var(--fg);outline:none;font-family:inherit}
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 120px;gap:8px}
+  .prov-note{font-size:12px;color:var(--muted);background:rgba(79,140,255,.06);border:1px solid rgba(79,140,255,.2);
+    border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.65}
+  code.kbd{background:#262d42;padding:1px 6px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">大学生期末 AI 助教 · 免费开源模型</div>
+    <h1>学<span class="n">舟</span></h1>
+    <p class="sub">选课 → 拆考点框架 → 点着学精讲 → 例句/例题 → 分层刷题，零基础也能在期末前上岸</p>
+    <div class="modelbadge" id="modelBadge"><span class="dot"></span><span id="modelBadgeTxt">未接入模型</span></div>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <h2><span class="ico" style="background:rgba(79,140,255,.15)">🎯</span>常用科目</h2>
+      <div id="bookList"></div>
+      <button class="btn full" onclick="showTab('res')">🔎 全学科教材与题库</button>
+
+      <div class="modebox">
+        <div class="lbl">学科模式（决定讲解方式）</div>
+        <div class="pills">
+          <div class="pill active" id="pill-auto" onclick="setMode('auto')">自动</div>
+          <div class="pill" id="pill-lang" onclick="setMode('lang')">语言</div>
+          <div class="pill" id="pill-acad" onclick="setMode('acad')">学科</div>
+        </div>
+        <div class="modehint" id="modeHint"></div>
+      </div>
+
+      <div class="tip" style="margin-top:14px">教材/真题均为自动在线检索，不需要你上传任何资料；模型跑在服务端，按次限流保护额度。</div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <div class="tab active" id="tab-learn" onclick="showTab('learn')">🧩 拆解讲解</div>
+        <div class="tab" id="tab-chat" onclick="showTab('chat')">💬 对话学习</div>
+        <div class="tab" id="tab-exam" onclick="showTab('exam')">📝 期末模拟卷</div>
+        <div class="tab" id="tab-res" onclick="showTab('res')">🔗 题库与资源</div>
+        <div class="tab" id="tab-ai" onclick="showTab('ai')">⚙️ AI 接入</div>
+      </div>
+
+      <div class="view show" id="view-learn">
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px" id="learnIntro">输入考试或课程名，先拿到一张<b style="color:var(--fg)">考试画像</b>（题型与分值）和几块<b style="color:var(--fg)">学习模块卡片</b>；再按你的<b style="color:var(--fg)">水平与目标分数</b>定制专属方案，最后按模块精讲、分档刷题。</p>
+        <div class="chatin" style="margin-top:0">
+          <input id="learnIn" type="text" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15px;color:var(--fg);outline:none" placeholder="例如：大学英语四级、高等数学、数据结构、马克思主义基本原理…">
+          <button class="btn pri" id="learnBtn" onclick="planGenerate()">生成学习方案</button>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12.5px;color:var(--muted)">试试：</span>
+          <span class="chip" onclick="fillTopic('大学英语四级')">大学英语四级</span>
+          <span class="chip" onclick="fillTopic('大学英语六级')">大学英语六级</span>
+          <span class="chip" onclick="fillTopic('高等数学')">高等数学</span>
+          <span class="chip" onclick="fillTopic('线性代数')">线性代数</span>
+          <span class="chip" onclick="fillTopic('数据结构')">数据结构</span>
+          <span class="chip" onclick="fillTopic('马克思主义基本原理')">马原</span>
+        </div>
+        <div id="learnStatus" class="status"></div>
+        <div id="learnSteps" style="margin-top:14px"></div>
+        <div id="learnAsk" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px">💬 随时提问（针对当前正在学的内容，或问别的都可以）：</div>
+          <div id="learnAskMsgs" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+          <div style="display:flex;gap:8px">
+            <input id="learnAskIn" type="text" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--fg);outline:none" placeholder="例如：这一步为什么这样算？/ 这句帮我逐词拆一下">
+            <button class="btn pri" id="learnAskBtn" onclick="learnAsk()">提问</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-chat">
+        <div class="chatbox">
+          <div class="msgs" id="msgs"></div>
+          <div id="chipsLang" style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:2px">
+            <span class="chip blue" onclick="qchip('这一章期末考试通常怎么考？重点和题型分别是什么？')">这章怎么考</span>
+            <span class="chip blue" onclick="qchip('我离期末考试只剩 7 天，请给我一份按天拆的冲刺复习计划')">7 天冲刺计划</span>
+            <span class="chip blue" onclick="qchip('我下面贴一段作文，请按期末考试评分标准批改并给出升级版：&#10;')">批改作文</span>
+            <span class="chip blue" onclick="qchip('把下面这段课文逐句讲解：先拆句子成分，再翻译，再点出考点：&#10;')">课文逐句精讲</span>
+          </div>
+          <div id="chipsAcad" style="display:none;flex-wrap:wrap;gap:2px;margin-bottom:2px">
+            <span class="chip blue" onclick="qchip('这一章期末考试通常怎么考？重点、题型和分值分布分别是什么？')">这章怎么考</span>
+            <span class="chip blue" onclick="qchip('我离期末考试只剩 7 天，请给我一份按天拆的冲刺复习计划')">7 天冲刺计划</span>
+            <span class="chip blue" onclick="qchip('我下面贴一道题，请先判断它在考哪个知识点，再给出完整解法：&#10;')">我这题不会</span>
+            <span class="chip blue" onclick="qchip('把这章的公式、定理和适用条件整理成一页纸，并标注每个公式最容易错的地方')">公式定理一页纸</span>
+            <span class="chip blue" onclick="qchip('把这一章的高频考点按考频排序，给出必背清单和记忆方法')">考点按考频排序</span>
+          </div>
+          <div class="chatin">
+            <textarea id="chatIn" placeholder="向 AI 提问，例如：这一章最重要的考点是什么？…（回车发送）"></textarea>
+            <button class="btn pri" id="sendBtn" onclick="sendMsg()">发送</button>
+          </div>
+          <div class="status" id="chatStatus"></div>
+        </div>
+      </div>
+
+      <div class="view" id="view-exam">
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px" id="examIntro">按当前课程生成一份期末难度的模拟卷（含参考答案与评分要点），或者生成一页纸速记清单，考前 10 分钟扫一遍。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn pri" id="paperBtn" onclick="genPaper()">生成期末模拟卷（100 分）</button>
+          <button class="btn" id="sheetBtn" onclick="genSheet()">一页纸速记清单</button>
+        </div>
+        <div id="examStatus" class="status"></div>
+        <div id="examBox" style="margin-top:14px"></div>
+      </div>
+
+      <div class="view" id="view-res">
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px">先输入要查的内容（词汇/短语/知识点），再点对应链接：</p>
+        <input id="resKw" class="paste" style="min-height:0;margin-bottom:12px" placeholder="查词或知识点，例如：take over、拉格朗日中值定理">
+
+        <div style="font-size:13px;color:var(--gold);margin:16px 0 8px" id="resTitleLang">📖 语言类资源（仅语言课用）</div>
+        <div class="src-row"><div class="l"><b>剑桥词典（英汉 + 例句）</b><small>释义、搭配、真实例句齐全</small></div><a href="#" onclick="return jump('cambridge')">去查</a></div>
+        <div class="src-row"><div class="l"><b>Merriam-Webster</b><small>英英释义、词形变化、用法说明</small></div><a href="#" onclick="return jump('merriam')">去查</a></div>
+        <div class="src-row"><div class="l"><b>朗文当代词典</b><small>2000 核心词释义，适合从 0 学</small></div><a href="#" onclick="return jump('ldoce')">去查</a></div>
+        <div class="src-row"><div class="l"><b>Jisho（日语词典）</b><small>假名、汉字、词性、例句</small></div><a href="#" onclick="return jump('jisho')">去查</a></div>
+        <div class="src-row"><div class="l"><b>English-Corpora（COCA 语料库）</b><small>看一个词在真实英语里怎么用</small></div><a href="#" onclick="return jump('corpora')">去查</a></div>
+
+        <div style="font-size:13px;color:var(--gold);margin:18px 0 8px" id="resTitleQb">🧰 题库与习题（学科课优先用）</div>
+        <div class="tip" style="margin:0 0 10px">内置真题库：<b>大学英语四级 / 六级</b>（按考期分组，含阅读原文与原题）。在「拆解讲解 → 阅读」模块点「📖 练阅读」直接做；写作/翻译模块会自动挑一套真题题干来讲解。</div>
+        <div class="src-row"><div class="l"><b>OpenStax（开源教材 + 每章习题）</b><small>CC 授权，免费下载，工科理科覆盖广</small></div><a href="#" onclick="return jump('openstax')">去找题</a></div>
+        <div class="src-row"><div class="l"><b>MIT OpenCourseWare（作业 + 历年考题）</b><small>含 problem sets 与 exams，附答案</small></div><a href="#" onclick="return jump('mit')">去找题</a></div>
+        <div class="src-row"><div class="l"><b>LibreTexts（开源教材库，带练习题）</b><small>数学/物理/化学/生物/工程</small></div><a href="#" onclick="return jump('libretexts')">去找题</a></div>
+        <div class="src-row"><div class="l"><b>Khan Academy（免费分章练习）</b><small>按知识点刷题，带解析</small></div><a href="#" onclick="return jump('khan')">去找题</a></div>
+        <div class="src-row"><div class="l"><b>考试酷（免费公开题库）</b><small>按课程名搜索公开试卷</small></div><a href="#" onclick="return jump('examcoo')">去找题</a></div>
+        <div class="src-row"><div class="l"><b>国家智慧教育平台</b><small>官方 · 高校课程与配套习题</small></div><a href="https://www.smartedu.cn" target="_blank">打开</a></div>
+        <div class="src-row"><div class="l"><b>中国大学 MOOC</b><small>同门课测验题，难度接近期末</small></div><a href="#" onclick="return jump('mooc')">去找题</a></div>
+        <div class="tip" id="resTip">教材多为出版社版权内容，没有统一免费下载站。本页会<b>自动检索</b>开放教材（OpenStax 等）与网络讲义/真题页，并在讲解里标注来源；没有公开来源时，按大学通用教材体系讲解。</div>
+      </div>
+
+      <div class="view" id="view-ai">
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px">本工具<b style="color:var(--fg)">只接免费、开源的模型</b>，而且<b style="color:var(--fg)">不需要你提供任何账号或 API Key</b>：默认「浏览器内运行」——开源 Qwen2.5 直接跑在访客自己的电脑里；有技术的人也可以接自己的 Ollama / OpenRouter。</p>
+        <div class="tip" style="margin-top:0;margin-bottom:14px">
+          <b>想把这个页面发给别人用？</b>保持默认的「浏览器内运行」即可：对方打开网页 → 自动下载模型 → 直接用，不需要装 Ollama、不需要 Key、你也不用付任何费用（模型放在 CDN 上，不经过你的服务器）。<br>
+          代价：可选的模型只有 0.5B~3B（0.5B 极快但很浅，1.5B 是平衡点），需要新版 Chrome/Edge（WebGPU），手机基本跑不动。
+        </div>
+
+        <div class="field">
+          <label>接入方式</label>
+          <select id="provSel" onchange="onProvChange()"></select>
+        </div>
+        <div class="prov-note" id="provNote"></div>
+        <div class="prov-note" id="devNote" style="margin-top:6px"></div>
+
+        <div class="field">
+          <label>接口地址（OpenAI 兼容，形如 .../v1）</label>
+          <input id="baseIn" placeholder="http://127.0.0.1:11434/v1" oninput="cfgDirty()">
+        </div>
+        <div class="field">
+          <label>API Key（本地模型留空；OpenRouter / HF 填你自己免费申请的 key）</label>
+          <input id="keyIn" type="password" placeholder="可留空" oninput="cfgDirty()">
+        </div>
+        <div class="field">
+          <label>模型</label>
+          <div class="row2">
+            <input id="modelIn" list="modelList" placeholder="例如 qwen2.5:7b" oninput="cfgDirty()">
+            <button class="btn" onclick="fetchModels()">读取模型</button>
+          </div>
+          <datalist id="modelList"></datalist>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn pri" onclick="testConn()">测试连接并保存</button>
+          <button class="btn" onclick="resetCfg()">恢复默认</button>
+        </div>
+        <div id="aiStatus" class="status"></div>
+
+        <div class="tip" style="margin-top:16px">
+          <b>本地最快上手（完全免费、离线、数据不出本机）</b><br>
+          1) 安装 <a href="https://ollama.com" target="_blank" style="color:var(--gold)">Ollama</a>；<br>
+          2) 拉取推荐模型 <code class="kbd">ollama pull deepseek-r1:7b</code>（R1 蒸馏版，约 4.7GB，数学/理工推导最好用；机器吃紧可用 <code class="kbd">deepseek-r1:1.5b</code>，中文讲解想更快可用 <code class="kbd">qwen2.5:7b</code>）；<br>
+          3) 允许网页跨域访问：<code class="kbd">OLLAMA_ORIGINS=* ollama serve</code>；建议同时给 <code class="kbd">OLLAMA_CONTEXT_LENGTH=8192</code>，否则默认 4k 上下文放不下教材节选；<br>
+          4) 回到本页 →「读取模型」→「测试连接并保存」。<br>
+          提示：用 <code class="kbd">file://</code> 直接双击打开时浏览器不允许跨域，请用本地服务打开（<code class="kbd">python3 -m http.server 8000</code> 后访问 <code class="kbd">http://127.0.0.1:8000</code>）。
+        </div>
+        <div class="tip">
+          <b>推荐的开源模型</b>：<br>
+          · <b>DeepSeek-R1</b>（MIT 许可，官方开源权重）—— 推导和计算最稳，7B/8B 是蒸馏版，速度与质量平衡最好；<br>
+          · <b>Qwen2.5</b> —— 中文表达最自然，讲历史/文科/语言类更顺；<br>
+          · <b>Llama 3.1/3.3</b>、<b>Gemma 2</b>、<b>Mistral</b> —— 通用备选。<br>
+          推理模型思考时页面会显示「🧠 模型思考中… 已思考 N 字」，属正常现象。
+        </div>
+        <details class="tip" style="margin-top:12px">
+          <summary style="cursor:pointer;color:var(--gold)"><b>想让别人不装任何东西就能用？（部署自己的后端）</b></summary>
+          <div style="margin-top:10px;line-height:1.85">
+            原理：Key 放在服务端，前端只拿到一个地址；访客打开网页就能用，也不用注册。<br>
+            <b>① 拿一个免费 key</b>：去 openrouter.ai 注册 → 生成 key → 在模型页复制带 <code class="kbd">:free</code> 的开源模型名（如 <code class="kbd">deepseek/deepseek-r1:free</code>）。<br>
+            <b>② 起后端（零依赖，任何装了 python3 的机器/云主机）</b><br>
+            <code class="kbd">UPSTREAM=https://openrouter.ai/api/v1 UPSTREAM_KEY=sk-or-xxx ALLOWED_ORIGINS=https://你的站点 DAILY_LIMIT=80 PORT=8787 python3 server/proxy.py</code><br>
+            <b>③ 或用 Cloudflare Worker（免费 10 万次/天，不用服务器）</b><br>
+            <code class="kbd">wrangler deploy server/worker.js</code>，再在 Worker 设置里加变量 <code class="kbd">UPSTREAM / UPSTREAM_KEY / ALLOWED_ORIGINS / DAILY_LIMIT</code>。<br>
+            <b>④ 回到本页</b>：接入方式选「自建后端」，地址填 <code class="kbd">https://你的后端/v1</code>，点「读取模型」→「测试连接并保存」。<br>
+            提醒：<code class="kbd">*.workers.dev</code> 在国内时常访问不通，面向国内用户建议绑定自己的域名（需备案），或把 Node 版部署在国内云上。
+          </div>
+        </details>
+    </div>
+  </div>
+
+  <footer>学舟 · 大学生期末 AI 助教 —— 拆考点 · 学精讲 · 刷分层题 · 免费开源模型驱动</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+  /* =========================================================
+     一、AI 接入层：只用免费 / 开源的 OpenAI 兼容接口
+     ========================================================= */
+  const AI_KEY='xuezhou_ai_cfg_v1';
+  const WL_MODELS=['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5-3B-Instruct-q4f16_1-MLC',
+                   'Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f16_1-MLC',
+                   'SmolLM2-360M-Instruct-q4f16_1-MLC'];
+  const PROVIDERS={
+    webllm:{ label:'浏览器内运行（零账号 · 免安装，人人可用）', base:'', key:'', chatPath:'', noBase:true,
+      needKey:false,
+      models:WL_MODELS,
+      note:'模型直接在你自己的浏览器里跑（WebLLM + WebGPU）：不需要服务器、不需要 API Key、教材内容不出本机。注意：权重从 huggingface.co 与 raw.githubusercontent.com 下载，国内网络通常访问不了，会加载失败；需要新版 Chrome/Edge，手机基本跑不动。能力比本地 7B 弱，讲得浅一些。' },
+    proxy:{ label:'自建后端（key 藏在服务端 · 给公众用）', base:'', key:'',
+      needKey:false,
+      models:['deepseek/deepseek-r1:free','qwen/qwen-2.5-7b-instruct:free'],
+      note:'用 server/proxy.py（零依赖，任何装了 python3 的机器）或 server/worker.js（Cloudflare 免费额度）搭一个自己的后端，地址填 http://你的域名/v1。API Key 只存在服务端，访客既不用注册、也看不到 key；每日额度由后端控制。' },
+    ollama:{ label:'Ollama（本地运行 · 完全免费开源）', base:'http://127.0.0.1:11434/v1', key:'',
+      needKey:false,
+      models:['deepseek-r1:7b','deepseek-r1:8b','deepseek-r1:1.5b','qwen2.5:7b','qwen2.5:3b','llama3.1:8b','gemma2:9b'],
+      note:'本地模型，数据不出本机。推荐 deepseek-r1:7b（推理强，适合数学/理工推导）；中文讲解也可用 qwen2.5:7b。跨域需设置 OLLAMA_ORIGINS=*。' },
+    lmstudio:{ label:'LM Studio / 其他本地兼容接口', base:'http://127.0.0.1:1234/v1', key:'lm-studio',
+      needKey:false,
+      models:['qwen2.5-7b-instruct','llama-3.1-8b-instruct','deepseek-r1-distill-qwen-7b'],
+      note:'LM Studio 打开本地服务器（默认 1234 端口）即可，模型名以你本地加载的为准。' },
+    openrouter:{ label:'OpenRouter（开源模型的免费额度）', base:'https://openrouter.ai/api/v1', key:'',
+      needKey:true,
+      models:['deepseek/deepseek-r1:free','qwen/qwen-2.5-72b-instruct:free',
+              'meta-llama/llama-3.3-70b-instruct:free','google/gemma-2-9b-it:free','mistralai/mistral-7b-instruct:free'],
+      note:'去 openrouter.ai 免费注册并生成 key（免费模型都带 :free 后缀，有每日额度）。' },
+    hf:{ label:'Hugging Face（开源模型免费额度）', base:'https://router.huggingface.co/v1', key:'',
+      needKey:true,
+      models:['Qwen/Qwen2.5-7B-Instruct','meta-llama/Llama-3.1-8B-Instruct','mistralai/Mistral-7B-Instruct-v0.3'],
+      note:'在 huggingface.co/settings/tokens 免费申请 read 权限 token，免费额度有限。' }
+  };
+  let aiCfg={ prov:'webllm', base:'', key:'', model:WL_MODELS[0] };
+
+  function loadCfg(){
+    let c={ prov:'webllm', base:'', key:'', model:WL_MODELS[0] };
+    try{
+      const s=JSON.parse(localStorage.getItem(AI_KEY)||'null');
+      if(s && s.prov && PROVIDERS[s.prov]) c=Object.assign(c,s);
+    }catch(e){}
+    return c;
+  }
+  function saveCfg(){ try{ localStorage.setItem(AI_KEY, JSON.stringify(aiCfg)); }catch(e){} renderModelBadge(); }
+
+  function renderAiForm(){
+    const sel=document.getElementById('provSel');
+    sel.innerHTML = Object.keys(PROVIDERS).map(k=>'<option value="'+k+'">'+esc(PROVIDERS[k].label)+'</option>').join('');
+    sel.value=aiCfg.prov;
+    syncProvFields();
+  }
+  function syncProvFields(){
+    const p=aiCfg.prov, prov=PROVIDERS[p];
+    const baseWrap=document.getElementById('baseIn').closest('.field');
+    const keyWrap=document.getElementById('keyIn').closest('.field');
+    const noNet=!!prov.noBase;            // 浏览器内运行：不需要地址和 key
+    baseWrap.style.display=noNet?'none':'block';
+    keyWrap.style.display=(noNet || !prov.needKey)?'none':'block';
+    document.getElementById('baseIn').value=aiCfg.base||prov.base||'';
+    document.getElementById('keyIn').value=aiCfg.key||'';
+    document.getElementById('modelIn').value=aiCfg.model||'';
+    fillModelList(prov.models);
+    document.getElementById('provNote').textContent=prov.note;
+    const dn=document.getElementById('devNote');
+    if(dn){
+      if(p==='webllm'){
+        const gpu=('gpu' in navigator);
+        dn.innerHTML = gpu
+          ? '<span style="color:var(--green)">✔ 本机支持 WebGPU</span>，可以使用浏览器内模型（首次约 1GB，之后走缓存）'
+          : '<span style="color:#ff8a8a">✘ 本机不支持 WebGPU</span>，浏览器内模型跑不了：请改用新版 Chrome/Edge 桌面版，或选择「Ollama」「自建后端」';
+      } else if(p==='proxy'){
+        dn.innerHTML='提示：手机也能用这种方式（只要后端地址可达），比浏览器内模型更省电';
+      } else { dn.innerHTML=''; }
+    }
+  }
+  function fillModelList(list){
+    document.getElementById('modelList').innerHTML=(list||[]).map(m=>'<option value="'+esc(m)+'"></option>').join('');
+  }
+  function onProvChange(){
+    const p=document.getElementById('provSel').value;
+    const prov=PROVIDERS[p];
+    aiCfg={prov:p, base:prov.base||'', key:prov.key||'', model:(prov.models&&prov.models[0])||''};
+    saveCfg(); syncProvFields();
+  }
+  function cfgDirty(){
+    aiCfg.prov=document.getElementById('provSel').value;
+    aiCfg.base=document.getElementById('baseIn').value.trim();
+    aiCfg.key=document.getElementById('keyIn').value.trim();
+    aiCfg.model=document.getElementById('modelIn').value.trim();
+    saveCfg();
+  }
+  function resetCfg(){
+    aiCfg={ prov:'webllm', base:'', key:'', model:WL_MODELS[0] };
+    saveCfg(); renderAiForm(); renderModelBadge();
+    status(document.getElementById('aiStatus'),'已恢复默认：浏览器内运行（零账号）');
+  }
+  function renderModelBadge(){
+    const el=document.getElementById('modelBadge');
+    const txt=document.getElementById('modelBadgeTxt');
+    if(!el||!txt) return;
+    const ok=!!(aiCfg.model && (aiCfg.base || aiCfg.prov==='webllm'));
+    el.className='modelbadge'+(ok?' ok':' bad');
+    txt.innerHTML = ok
+      ? ('模型：'+esc(aiCfg.model)+' <span style="color:#5d6a85">·</span> '+esc(PROVIDERS[aiCfg.prov].label.split('（')[0]))
+      : '未接入模型 · <a href="#" onclick="showTab(\'ai\');return false;">去配置</a>';
+  }
+
+  // 本地已装模型时自动对齐（默认 deepseek-r1:7b，装不上就退到已装的开源模型）
+  async function autoDetectModel(){
+    // 0) 本页若由"自建后端"托管（同源有 /v1/models），自动指向它，访客零配置
+    const sameOrigin = location.protocol.indexOf('http')===0;
+    const b=(aiCfg.base||'').replace(/\/+$/,'');
+    const usingSame = aiCfg.prov==='proxy' && b===location.origin+'/v1';
+    if(sameOrigin && (!aiCfg.base || usingSame)){
+      try{
+        const r=await fetch(location.origin+'/v1/models',{cache:'no-store'});
+        if(r.ok){
+          const j=await r.json();
+          const ids=(j.data||[]).map(m=>m.id||m.name).filter(Boolean);
+          if(ids.length){
+            const best=ids.find(x=>x==='deepseek-flash') || ids.find(x=>x==='deepseek-r1:7b') || ids.find(x=>/deepseek-r1:7b/i.test(x))
+                     || ids.find(x=>/deepseek-r1/i.test(x)) || ids[0];
+            // 关键：浏览器里缓存的模型如果已经不被服务端允许，自动换掉，否则每次请求都会被拒
+            if(!aiCfg.base || !ids.includes(aiCfg.model)){
+              aiCfg={prov:'proxy', base:location.origin+'/v1', key:'', model:best};
+              saveCfg(); renderAiForm(); renderModelBadge();
+              status(document.getElementById('aiStatus'),'已切换为可用模型：'+esc(best)+'（可用：'+esc(ids.slice(0,4).join('、'))+'）');
+            }
+            return;
+          }
+        }
+      }catch(e){}
+    }
+    if(aiCfg.prov==='webllm') return;
+    if(PROVIDERS[aiCfg.prov] && PROVIDERS[aiCfg.prov].noList) return;
+    if(!aiCfg.base) return;
+    try{
+      const res=await fetch(apiURL('/models'),{headers:authHeaders()});
+      if(!res.ok) return;
+      const j=await res.json();
+      const ids=(j.data||j.models||[]).map(m=>m.id||m.name).filter(Boolean);
+      if(!ids.length) return;
+      if(aiCfg.model && ids.includes(aiCfg.model)) return; // 已配置且本机可用
+      const pick=ids.includes('deepseek-r1:7b') ? 'deepseek-r1:7b'
+        : (ids.find(x=>/deepseek-r1/i.test(x)) || ids.find(x=>/qwen/i.test(x)) || ids[0]);
+      aiCfg.model=pick;
+      document.getElementById('modelIn').value=pick;
+      fillModelList(ids);
+      saveCfg();
+      status(document.getElementById('aiStatus'),'已检测到本机模型：'+esc(pick)+'（点「测试连接并保存」验证）');
+    }catch(e){}
+  }
+
+  function apiURL(path){
+    return aiCfg.base.replace(/\/+$/,'') + path;
+  }
+  function clientId(){
+    try{
+      let v=localStorage.getItem('xz_cid');
+      if(!v){
+        v='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+        localStorage.setItem('xz_cid',v);
+      }
+      return v;
+    }catch(e){ return 'anon'; }
+  }
+  function authHeaders(){
+    const h={'Content-Type':'application/json'};
+    if(aiCfg.key) h['Authorization']='Bearer '+aiCfg.key;
+    h['X-Client-Id']=clientId();
+    return h;
+  }
+  async function fetchModels(){
+    const st=document.getElementById('aiStatus');
+    const sel=document.getElementById('provSel').value;
+    const base=document.getElementById('baseIn').value.trim();
+    const key=document.getElementById('keyIn').value.trim();
+    if(sel==='webllm'){
+      fillModelList(WL_MODELS);
+      status(st,'浏览器内运行的模型列表已在下方，直接选一个即可（首次会自动下载）');
+      return;
+    }
+    if(PROVIDERS[sel] && PROVIDERS[sel].noList){
+      fillModelList(PROVIDERS[sel].models);
+      status(st,'该端点不提供模型列表，已列出可用名称，直接选一个');
+      return;
+    }
+    status(st,'正在读取模型列表…',true);
+    aiCfg={prov:sel, base, key, model:document.getElementById('modelIn').value.trim()};
+    try{
+      const res=await fetch(base.replace(/\/+$/,'')+'/models',{headers:authHeaders()});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const j=await res.json();
+      const ids=(j.data||j.models||[]).map(m=>m.id||m.name).filter(Boolean);
+      if(!ids.length) throw new Error('返回为空');
+      fillModelList(ids);
+      if(!aiCfg.model){ aiCfg.model=ids[0]; document.getElementById('modelIn').value=ids[0]; }
+      saveCfg();
+      status(st,'✅ 找到 '+ids.length+' 个模型，已填入第一个；点「测试连接并保存」完成');
+    }catch(e){
+      status(st,'读取失败：'+errMsg(e)+'（可手动填写模型名）');
+    }
+  }
+  async function testConn(){
+    const st=document.getElementById('aiStatus');
+    const btn=document.querySelector('#view-ai .btn.pri');
+    aiCfg={
+      prov:document.getElementById('provSel').value,
+      base:document.getElementById('baseIn').value.trim(),
+      key:document.getElementById('keyIn').value.trim(),
+      model:document.getElementById('modelIn').value.trim()
+    };
+    if(!aiCfg.base && aiCfg.prov!=='webllm'){ status(st,'请填写接口地址'); return; }
+    if(PROVIDERS[aiCfg.prov].needKey && !aiCfg.key){ status(st,'这种方式需要填 API Key（免费申请，见下方说明）'); return; }
+    if(!aiCfg.model){ status(st,'请填写模型名，或先点「读取模型」'); return; }
+    saveCfg();
+    if(aiCfg.prov==='webllm') status(st,'首次使用要下载模型文件（1~2GB），请保持页面打开…',true);
+    else status(st,'正在测试（发一条最小请求）…',true);
+    if(btn) btn.disabled=true;
+    try{
+      const out=await llm([{role:'user',content:'只回复两个字：可用'}]);
+      status(st,'✅ 连接成功，模型回复：'+esc(String(out).slice(0,40)));
+      renderModelBadge();
+    }catch(e){
+      status(st,'❌ 连接失败：'+errMsg(e));
+      renderModelBadge();
+    }finally{ if(btn) btn.disabled=false; }
+  }
+
+  function errMsg(e){
+    const s=String((e&&e.message)||e||'');
+    if(s==='NO_MODEL') return '还没配置模型，请到「⚙️ AI 接入」选择一个免费开源模型并测试连接。';
+    if(s.indexOf('WEBLLM_FETCH')===0) return '浏览器内模型加载失败：下载不到模型权重文件。国内网络通常访问不了 huggingface.co 与 raw.githubusercontent.com，所以这条零账号路线在大陆网络下会失败。可改用「Ollama」（本机装一次即可），或让你的网络能访问 Hugging Face 后重试。';
+    if(s==='NO_WEBGPU') return '这个浏览器不支持 WebGPU，跑不了"浏览器内模型"。请换新版 Chrome / Edge（或 Safari 18+），或在「⚙️ AI 接入」里改用公共免费端点。';
+    if(/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(s))
+      return '连不上模型服务。①确认本地模型已启动（Ollama 默认 127.0.0.1:11434）；②用 http:// 本地服务打开本页而不是 file://；③启动时设置 OLLAMA_ORIGINS=* 允许跨域。';
+    if(/401|403/.test(s)) return 'Key 无效或没有权限（'+s.slice(0,80)+'）';
+    if(/404/.test(s)) return '接口地址不对，检查是否以 /v1 结尾（'+s.slice(0,80)+'）';
+    return s.slice(0,200);
+  }
+
+  // 流式调用（OpenAI 兼容：Ollama / LM Studio / OpenRouter / HF / 公共端点 通用）
+  // 兼容 DeepSeek-R1 这类"推理模型"：思考内容走 reasoning_content，正文走 content
+  function chatURL(){
+    const p=PROVIDERS[aiCfg.prov]||{};
+    return (aiCfg.base||'').replace(/\/+$/,'') + (p.chatPath===undefined?'/chat/completions':p.chatPath);
+  }
+  let _wlEngine=null, _wlModel='';
+  // 浏览器内推理：模型直接跑在访客自己的机器上，不需要服务器与 key
+  async function webllmStream(messages, onDelta){
+    if(!('gpu' in navigator)) throw new Error('NO_WEBGPU');
+    const model=aiCfg.model||WL_MODELS[0];
+    if(!_wlEngine || _wlModel!==model){
+      if(activeStatusEl) status(activeStatusEl,'正在下载浏览器内推理运行时（约 6MB）…',true);
+      const slow=setTimeout(()=>{ if(activeStatusEl) status(activeStatusEl,'运行时仍在下载（约 6MB，网络慢时约 1 分钟），请稍候…',true); },15000);
+      let mod;
+      try{ mod=await import('https://esm.run/@mlc-ai/web-llm'); }
+      finally{ clearTimeout(slow); }
+      if(activeStatusEl) status(activeStatusEl,'运行时就绪，开始加载模型文件…',true);
+      // 国内直连 huggingface.co / raw.githubusercontent.com 会被墙：权重走 hf-mirror，编译产物走 gh-proxy
+      let engineCfg={ initProgressCallback:(r)=>{
+        const t=String((r&&r.text)||'').slice(0,90);
+        if(activeStatusEl && t) status(activeStatusEl,'首次加载模型（1~2GB，之后走浏览器缓存）：'+t,true);
+      }};
+      try{
+        const pre=mod.prebuiltAppConfig;
+        if(pre && Array.isArray(pre.model_list)){
+          engineCfg.appConfig={
+            ...pre,
+            model_list: pre.model_list.map(m=>{
+              const item={...m};
+              if(typeof item.model==='string') item.model=item.model.replace('https://huggingface.co','https://hf-mirror.com');
+              if(typeof item.model_lib==='string') item.model_lib=item.model_lib.replace('https://raw.githubusercontent.com','https://gh-proxy.com/https://raw.githubusercontent.com');
+              return item;
+            })
+          };
+        }
+      }catch(e){}
+      try{
+        _wlEngine=await mod.CreateMLCEngine(model, engineCfg);
+      }catch(e){
+        throw new Error('WEBLLM_FETCH: '+((e&&e.message)||e));
+      }
+      _wlModel=model;
+    }
+    const chunks=await _wlEngine.chat.completions.create({messages,stream:true,temperature:0.6});
+    let full='';
+    for await (const c of chunks){
+      const d=c.choices && c.choices[0] && c.choices[0].delta && c.choices[0].delta.content;
+      if(d){ full+=d; if(onDelta) onDelta(d,''); }
+    }
+    if(!full.trim()) throw new Error('模型没有返回内容');
+    return full;
+  }
+  async function chatStream(messages, onDelta){
+    if(aiCfg.prov==='webllm') return webllmStream(messages, onDelta);
+    const res=await fetch(chatURL(),{
+      method:'POST',
+      headers:authHeaders(),
+      body:JSON.stringify({ model:aiCfg.model, messages, stream:true, temperature:0.6, max_tokens:1600, reasoning_effort:'none' })
+    });
+    if(!res.ok){
+      let t=''; try{ t=await res.text(); }catch(e){}
+      throw new Error('HTTP '+res.status+' '+String(t).slice(0,200));
+    }
+    const reader=res.body.getReader();
+    const dec=new TextDecoder();
+    let buf='', full='', think='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      const parts=buf.split('\n');
+      buf=parts.pop();
+      for(const raw of parts){
+        const line=raw.trim();
+        if(!line || line.startsWith(':') || !line.startsWith('data:')) continue;
+        const data=line.slice(5).trim();
+        if(!data || data==='[DONE]') continue;
+        try{
+          const j=JSON.parse(data);
+          const delta=(j.choices && j.choices[0] && j.choices[0].delta) || {};
+          const d=delta.content;
+          const r=delta.reasoning_content||delta.reasoning||delta.thinking;
+          if(d){ full+=d; }
+          if(r){ think+=r; }
+          if((d||r) && onDelta) onDelta(d||'', r||'');
+        }catch(e){}
+      }
+    }
+    if(!full.trim()){
+      if(think.trim()) throw new Error('模型只输出了思考过程没有给出答案，请重试或换更小的模型');
+      throw new Error('模型没有返回内容（可能额度用尽或模型名不对）');
+    }
+    return full;
+  }
+  async function llm(messages, onTick){
+    if(!aiCfg.model) throw new Error('NO_MODEL');
+    if(!aiCfg.base && aiCfg.prov!=='webllm') throw new Error('NO_MODEL');
+    let full='', think='', last=0;
+    // 推理模型（DeepSeek-R1 等）默认会先"想"一大段，这里要求它只在 thinking 里想、正文严格按格式
+    const msgs=messages.map((m,i)=>{
+      if(i===0 && m.role==='system') return { role:'system', content:m.content+noThinkHint() };
+      return m;
+    });
+    await chatStream(msgs, (d,r)=>{
+      full+=d; think+=r;
+      const now=Date.now();
+      if(onTick && now-last>500){ last=now; onTick(full.length, think.length); }
+    });
+    return full;
+  }
+  function noThinkHint(){
+    return '\n\n【输出纪律】不要输出思考过程，不要写 <think> 标签，不要复述题目或要求，不要写"好的/下面我来/首先"这类开场白；'
+      +'直接从规定格式的第一行开始输出；每一条都不要加多余解释。';
+  }
+
+  /* =========================================================
+     二、内置课程（语言 / 非语言各给例子）
+     ========================================================= */
+  const BUILTIN = [
+    { id:'b1', title:'大学英语 · 期末语法高频考点（示例）', text:
+`大学英语期末语法高频考点
+
+一、时态（占分最高的板块）
+1. 一般现在时：表习惯、客观真理。第三人称单数动词加 -s/-es。标志词：always, usually, every day。
+2. 一般过去时：表过去某个时间发生并结束的动作。标志词：yesterday, last week, in 2019, ago。
+3. 现在完成时：have/has + 过去分词。强调"过去做的事对现在的影响"或"从过去持续到现在"。标志词：already, yet, just, since, for, recently, so far, up to now。
+4. 现在完成时 vs 一般过去时：有明确过去时间点（yesterday, last year）只能用一般过去时；有 since/for/so far 用现在完成时。
+5. 被动语态：be + 过去分词。不及物动词无被动；感官动词与使役动词变被动时要还原 to（be seen to do, be made to do）。
+
+二、三大从句
+1. 定语从句：who/whom/whose（指人）、which（指物）、that（人物皆可）。关系代词在从句中作宾语可省略；介词后只能用 whom/which。
+2. 名词性从句：主语从句、宾语从句、表语从句、同位语从句。引导词 that/whether/if/what/how 等。that 在从句中不作成分、无词义。
+3. 状语从句：时间（when/while/as soon as）、原因（because/since/as）、让步（although/though/even if）、条件（if/unless）、目的（so that）、结果（so...that）、方式（as）。
+
+三、非谓语动词
+1. 不定式 to do：表目的、将来、一次具体动作。
+2. 动名词 doing：作主语/宾语，表习惯性、抽象动作。admit/enjoy/avoid/mind/suggest 后接 doing。
+3. 过去分词 done：表被动、完成。
+
+四、虚拟语气
+1. 与现在事实相反：if + 过去时（be 用 were）, 主句 would/could + do。
+2. 与过去事实相反：if + had done, 主句 would have done。
+3. 与将来可能相反：if + were to do / should do, 主句 would do。
+4. 特殊句型：It is (high) time that + 过去时；wish + 过去时/过去完成时；suggest/insist/demand 后 that 从句用 (should) do。
+
+五、主谓一致与常见搭配
+1. either...or, neither...nor, not only...but also 遵循就近原则；as well as, together with 遵循就远原则。
+2. 高频动词短语：take over 接管、put off 推迟、come up with 想出、look forward to doing 期待。` },
+
+    { id:'b2', title:'高等数学 · 极限与导数（示例）', text:
+`高等数学 第一章 函数与极限 / 第二章 导数与微分
+
+一、函数与极限
+1. 函数三要素：定义域、对应法则、值域。
+2. 数列极限：n 无限增大时 xn 趋近常数 a，记 lim xn = a。
+3. 函数极限：x→x0 或 x→∞ 时 f(x)→A，记 lim f(x)=A。
+4. 极限四则运算法则：两函数极限存在时，和差积商的极限等于极限的和差积商（分母极限不为 0）。
+5. 两个重要极限：lim(x→0) sinx/x = 1；lim(x→∞) (1+1/x)^x = e。
+6. 等价无穷小（x→0）：sinx~x，tanx~x，1-cosx~(x^2)/2，ln(1+x)~x，e^x-1~x。
+7. 洛必达法则：0/0 或 ∞/∞ 型，lim f/g = lim f'/g'（满足条件时）。
+
+二、连续
+1. 在点 x0 连续：lim(x→x0) f(x) = f(x0)，即左极限 = 右极限 = 函数值。
+2. 间断点分类：第一类（可去、跳跃）、第二类（无穷、振荡）。
+3. 闭区间连续函数性质：有界性、最值定理、零点定理、介值定理。
+
+三、导数与微分
+1. 导数定义：f'(x0) = lim(Δx→0) [f(x0+Δx)-f(x0)]/Δx。
+2. 基本公式：(x^n)' = n x^(n-1)，(sinx)'=cosx，(cosx)'=-sinx，(e^x)'=e^x，(lnx)'=1/x。
+3. 求导法则：乘法 (uv)'=u'v+uv'；除法 (u/v)'=(u'v-uv')/v^2；复合函数链式法则 dy/dx = dy/du · du/dx。
+4. 几何意义：切线斜率；可导必连续，连续不一定可导。
+5. 应用：单调性（f'>0 递增）、极值（f'=0 且变号）、凹凸性（f'' 符号）、拐点、最值、渐近线。
+6. 微分：dy = f'(x) dx；近似计算 f(x0+Δx) ≈ f(x0)+f'(x0)Δx。` },
+
+    { id:'b3', title:'日本語 N5 · 零基础入门（示例）', text:
+`日语 N5 零基础核心内容
+
+一、五十音与发音
+1. 平假名 46 个，片假名 46 个，先记平假名再记片假名（片假名多用于外来语）。
+2. 长音、促音（っ）、拗音（きゃ/しゅ/ちょ）、拨音（ん）。
+3. 声调是高低音，不是重音；は 作助词读 wa，へ 作助词读 e，を 读 o。
+
+二、基础助词
+1. は：提示主题。「私は学生です。」
+2. が：提示主语，常用于新信息、能力/喜好对象（日本語が分かります）。
+3. を：提示宾语（他动词）。「本を読みます。」
+4. に：时间点、目的地、存在场所、对象。「7時に起きます。」
+5. で：动作发生场所、手段工具。「図書館で勉強します。」
+6. へ：移动方向（读音 e）。「日本へ行きます。」
+7. と：和、引用（～と言います）。
+
+三、判断句与描写句
+1. 名词句：A は B です。否定 では（じゃ）ありません。过去 でした。
+2. い形容词：高い → 高くない → 高かった → 高くなかった。
+3. な形容词：静か → 静かではありません → 静かでした；修饰名词加 な（静かな町）。
+
+四、动词与ます形
+1. 动词三类：一类（五段）、二类（一段）、三类（する/来る）。
+2. ます形：一类词尾 u 段改 i 段 + ます（書く→書きます）；二类去 る + ます（食べる→食べます）；する→します、来る→来ます。
+3. 常用句型：～てください（请做）；～ています（正在/状态）；～たいです（想做）；～てもいいですか（可以吗）。
+
+五、考试常见题型
+1. 汉字读音选择；2. 助词填空；3. 句型选择；4. 短阅读；5. 听力（本工具不涉及音频，用文字旁白替代）。` },
+  ];
+
+  const STORE_KEY='xuezhou_courses';
+  const MODE_KEY='xuezhou_mode';
+  function loadBooks(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||[]; }catch(e){ return []; } }
+  function saveBooks(list){ localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
+  function allBooks(){ return [...BUILTIN, ...loadBooks().filter(b=>!BUILTIN.some(x=>x.id===b.id))]; }
+
+  let currentBookId='';   // 不再默认挂内置示例教材，避免污染各科讲解
+  function currentBook(){ return allBooks().find(b=>b.id===currentBookId); }
+
+  /* 常用科目：点一下直接开始自动检索（教材/讲义/真题），不再要求上传教材 */
+  const QUICK_SUBJECTS=['高等数学','线性代数','概率论与数理统计','大学物理','有机化学','数据结构',
+    '操作系统','计算机网络','数据库原理','马克思主义基本原理','毛泽东思想和中国特色社会主义理论体系概论',
+    '中国近现代史纲要','大学英语四级','大学英语六级','会计学原理','管理学','微观经济学','心理学'];
+
+  function renderBooks(){
+    const el=document.getElementById('bookList');
+    if(!el) return;
+    el.innerHTML='';
+    QUICK_SUBJECTS.forEach(name=>{
+      const div=document.createElement('div');
+      div.className='book';
+      div.innerHTML='<b>'+esc(name)+'</b><small>自动检索教材 · 题库 · 真题</small>';
+      div.onclick=()=>{
+        showTab('learn');
+        const inp=document.getElementById('learnIn');
+        if(inp){ inp.value=name; }
+        if(typeof planGenerate==='function') planGenerate();
+      };
+      el.appendChild(div);
+    });
+  }
+
+  function showTab(name){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+name));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));
+    document.getElementById('view-'+name).classList.add('show');
+  }
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  let activeStatusEl=null;
+  function status(el,msg,spin){ if(el) activeStatusEl=el; el.innerHTML=(spin?'<span class="spin"></span>':'')+msg; }
+  function inline(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code style="background:#262d42;padding:1px 5px;border-radius:4px">$1</code>'); }
+
+  /* =========================================================
+     三、学科模式：语言课走例句，学科课走例题/题库
+     ========================================================= */
+  const RE_LANG=/(英语|英文|日语|日文|法语|德语|韩语|朝鲜语|俄语|西班牙语|意大利语|葡萄牙语|阿拉伯语|泰语|越南语|四级|六级|CET|IELTS|雅思|托福|JLPT|N5|N4|N3|N2|N1|音标|语法|词汇|单词|词组|词性|时态|完成时|进行时|过去时|将来时|被动语态|虚拟语气|从句|句型|长难句|倒装|非谓语|冠词|介词|连词|助词|假名|五十音|翻译|听力|口语|作文|写作技巧|阅读理解)/g;
+  const RE_ACAD=/(高等数学|高数|微积分|线性代数|概率论|数理统计|离散数学|数学分析|极限|连续|导数|求导|微分|积分|泰勒|洛必达|中值定理|级数|收敛|矩阵|行列式|向量|特征值|方程组|概率|期望|方差|分布|随机变量|函数|数列|不等式|集合|映射|图论|二叉树|链表|栈|队列|哈希|递归|排序|查找|算法|复杂度|数据结构|进程|线程|内存|协议|TCP|IP|事务|索引|范式|寄存器|指令|中断|操作系统|数据库|计算机网络|编译原理|电路|电压|电流|阻抗|信号|力学|热学|光学|电磁|应力|应变|弯矩|摩尔|反应|溶液|细胞|基因|遗传|蛋白|酶|解剖|病理|借贷|资产|负债|成本|供给|需求|弹性|国民收入|会计|财务|经济|金融|审计|税率|宪法|法条|合同|侵权|犯罪|行政|管理|组织|激励|营销|消费者|决策|社会|心理)/g;
+
+  let modeOverride='auto';
+  try{ modeOverride=localStorage.getItem(MODE_KEY)||'auto'; }catch(e){}
+
+  // 先看"当前考点"的信号（更贴近用户实际在学什么），再看课程资料
+  function detectMode(extra){
+    if(modeOverride!=='auto') return modeOverride;
+    const ex=String(extra||'');
+    const el=(ex.match(RE_LANG)||[]).length;
+    const ea=(ex.match(RE_ACAD)||[]).length;
+    if(ea>el) return 'acad';
+    if(el>ea) return 'lang';
+    const b=currentBook();
+    const s=((b?b.title:'')+' '+((b&&b.text)||'').slice(0,3000));
+    const l=(s.match(RE_LANG)||[]).length;
+    const a=(s.match(RE_ACAD)||[]).length;
+    if(a>l) return 'acad';
+    if(l>0) return 'lang';
+    return 'acad';
+  }
+  function isLang(extra){ return detectMode(extra)==='lang'; }
+  function curMode(){ return detectMode(); }
+  function exWord(){ return isLang(learn.currentBranch||learn.topic||'')?'例句':'例题'; }
+
+  function setMode(m){
+    modeOverride=m;
+    try{ localStorage.setItem(MODE_KEY,m); }catch(e){}
+    renderMode();
+    const st=document.getElementById('learnStatus');
+    if(st) status(st,'已切换到<'+({auto:'自动识别',lang:'语言',acad:'学科'}[m])+'>模式');
+  }
+  function renderMode(){
+    ['auto','lang','acad'].forEach(k=>{
+      const el=document.getElementById('pill-'+k);
+      if(el) el.classList.toggle('active', modeOverride===k);
+    });
+    const isL=isLang(learn.topic||'');
+    const hint=document.getElementById('modeHint');
+    if(hint){
+      hint.innerHTML = (modeOverride==='auto'?'自动识别结果：':'当前锁定：')
+        + (isL
+            ? '<b style="color:var(--accent2)">语言</b> · 用例句、翻译、句型骨架'
+            : '<b style="color:var(--accent)">学科</b> · 用例题、公式骨架、解题步骤');
+    }
+    const cl=document.getElementById('chipsLang'), ca=document.getElementById('chipsAcad');
+    if(cl) cl.style.display=isL?'flex':'none';
+    if(ca) ca.style.display=isL?'none':'flex';
+    const intro=document.getElementById('learnIntro');
+    if(intro){
+      intro.innerHTML = isL
+        ? '输入考试或课程名，先拿到一张<b style="color:var(--fg)">考试画像</b>（题型与分值）和几块<b style="color:var(--fg)">专项模块卡片</b>（听力、阅读、翻译…）；再按你的<b style="color:var(--fg)">水平与目标分数</b>定制专属方案，最后按模块精讲、分档刷题。'
+        : '输入考试或课程名，先拿到一张<b style="color:var(--fg)">考试画像</b>（题型与分值）和几块<b style="color:var(--fg)">知识模块卡片</b>；再按你的<b style="color:var(--fg)">水平与目标分数</b>定制专属方案，最后按模块精讲、分档刷题。';
+    }
+    const examIntro=document.getElementById('examIntro');
+    if(examIntro){
+      examIntro.textContent = isL
+        ? '按当前课程生成一份期末难度的语言卷（单选/选词填空/改错/翻译/写作，含参考答案与评分要点），或生成一页纸速记清单。'
+        : '按当前课程生成一份期末难度的学科卷（选择/填空/计算/证明/综合，含参考答案与评分要点），或生成一页纸速记清单。';
+    }
+    document.querySelectorAll('#resTitleLang,#resTitleQb').forEach(()=>{});
+    const tl=document.getElementById('resTitleLang'), tq=document.getElementById('resTitleQb');
+    if(tl) tl.textContent = isL ? '📖 语言类资源（当前模式优先用）' : '📖 语言类资源（仅语言课需要）';
+    if(tq) tq.textContent = isL ? '🧰 题库与习题（需要更多练习题时用）' : '🧰 题库与习题（当前模式优先用）';
+  }
+
+  /* =========================================================
+     四、Markdown → 学习卡 HTML（语言/学科双轨）
+     ========================================================= */
+  function exampleCard(line, isLangCard){
+    const parts=line.split(/\s*[｜|]\s*/);
+    const a=parts[0]||'';
+    const b=parts.slice(1).join(' ｜ ');
+    let h='<div class="ex"><div class="ex-f">'+inline(a)+'</div>';
+    if(b) h+='<div class="ex-z">'+(isLangCard?'':'<b style="color:var(--green)">答案：</b>')+inline(b)+'</div>';
+    h+='</div>';
+    return h;
+  }
+
+  function renderMD(md){
+    const latexBlocks=[];
+    let src=String(md);
+    // 推理模型可能把思考内容漏进正文，统一剥掉
+    src=src.replace(/<think[\s\S]*?<\/think>/gi,'').replace(/<think[\s\S]*$/i,'');
+    src=src.replace(/^\s*```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/i,'$1');
+    src=src.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,function(m){
+      latexBlocks.push(m); return '\u0000LATEX'+(latexBlocks.length-1)+'\u0000';
+    });
+    const restore=(s)=>s.replace(/\u0000LATEX(\d+)\u0000/g,(_,k)=>latexBlocks[+k]);
+    const lines=src.split('\n');
+    let html='';
+    let tableHead=false;
+    const collectBullets=(from)=>{
+      const items=[]; let j=from;
+      while(j<lines.length && /^\s*[-*•]\s+/.test(lines[j])){ items.push(lines[j].trim().replace(/^[-*•]\s+/,'')); j++; }
+      return { items, end:j };
+    };
+    for(let i=0;i<lines.length;i++){
+      const raw=lines[i];
+      const t=raw.trim();
+      if(t==='') continue;
+      if(!/^\|.+\|$/.test(t)) tableHead=false;
+
+      // 例句 / 例题组
+      const exHit=t.match(/^🈶\s*(例句|例题)/);
+      if(exHit){
+        const isLangCard = exHit[1]==='例句';
+        const g=collectBullets(i+1);
+        if(g.items.length){
+          html+='<div class="kpoint-sm">'+restore(inline(t.replace(/\s*[:：]\s*$/,'')))+'</div>';
+          html+='<div class="ex-block">'+g.items.map(it=>exampleCard(restore(it), isLangCard)).join('')+'</div>';
+          i=g.end-1;
+        }else{
+          html+='<p class="kpoint-sm">'+restore(inline(t))+'</p>';
+        }
+        continue;
+      }
+      // 表格
+      if(/^\|.+\|$/.test(t)){
+        const cells=t.split('|').slice(1,-1).map(c=>c.trim());
+        if(/^[\s:|-]+$/.test(cells.join(''))) continue;
+        const isHead=!tableHead; tableHead=true;
+        html+='<div style="display:grid;grid-template-columns:repeat('+cells.length+',1fr);gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:8px 0;font-size:13px">';
+        for(const c of cells){
+          const tag=isHead
+            ? '<div style="background:var(--card2);padding:8px 10px;font-weight:700;border-right:1px solid var(--line)">'
+            : '<div style="padding:8px 10px;border-top:1px solid var(--line);border-right:1px solid var(--line)">';
+          html+=tag+restore(inline(c))+'</div>';
+        }
+        html+='</div>';
+        continue;
+      }
+      if(t.startsWith('### ')) html+='<p style="font-weight:800;margin:16px 0 6px;font-size:16px;color:var(--accent)">'+restore(esc(t.slice(4)))+'</p>';
+      else if(t.startsWith('## ')) html+='<p style="font-weight:800;margin:16px 0 6px;font-size:15.5px;color:var(--accent2)">'+restore(esc(t.slice(3)))+'</p>';
+      else if(t.startsWith('# ')) html+='<p style="font-weight:800;margin:16px 0 6px;font-size:16px">'+restore(esc(t.slice(2)))+'</p>';
+      else if(/^[一二三四五六七八九十]+[、.．]/.test(t)) html+='<p class="kpoint">'+restore(inline(t))+'</p>';
+      // 句型骨架 / 公式骨架
+      else if(/^(✍️|✍)?\s*(骨架|关键式|核心式|公式)[：:]/.test(t)) html+='<div class="skeleton">'+restore(inline(t))+'</div>';
+      else if(/^(💡|人话解读|大白话)/.test(t)){
+        let txt=t.replace(/^(💡|人话解读|大白话)[：:]\s*/,'');
+        let escaped=restore(inline(txt));
+        escaped=escaped.replace(/(✍️|✍)?\s*(手写|抄写)[：:]\s*([^。；;\u0000]+)/g,function(m,a,b,f){
+          return '<span class="hand-formula">'+((b==='抄写')?'✍️ 抄写：':'✍️ 手写：')+f+'</span>';
+        });
+        html+='<div class="plain-explain">'+escaped+'</div>';
+      }
+      else if(/^(⚠️|❗)?\s*易错点/.test(t)){
+        const g=collectBullets(i+1);
+        let h='<div class="warn">'+restore(inline(t));
+        if(g.items.length){ h+='<div style="margin-top:6px">'+g.items.map(it=>'<div>· '+restore(inline(it))+'</div>').join('')+'</div>'; i=g.end-1; }
+        h+='</div>';
+        html+=h;
+      }
+      else if(/^(🎯|🧭)?\s*(考法|考点)/.test(t)) html+='<div class="target">'+restore(inline(t))+'</div>';
+      else if(/^(📌|🧠)?\s*(口诀|记忆|速记)/.test(t)) html+='<div class="memo">'+restore(inline(t))+'</div>';
+      else if(/^(🔤)?\s*(音标|读音)[：:]/.test(t)) html+='<div class="phon">'+restore(inline(t))+'</div>';
+      else if(/^\s*[-*+]\s+/.test(raw)){
+        const indent=(raw.match(/^\s*/)[0].length);
+        const level=Math.min(Math.floor(indent/2),4);
+        const prefix=level===0?'▪ ':(level===1?'— ':'· ');
+        const pad=level*16;
+        const content=t.replace(/^[-*+]\s+/,'');
+        html+='<div style="margin:4px 0 4px '+pad+'px;border-left:'+(level>0?'2px solid var(--line)':'none')+';padding-left:'+(level>0?'10px':'0')+'">'+prefix+restore(inline(content))+'</div>';
+      }
+      else if(/^\s*\d{1,2}[.、)]\s*/.test(raw)){
+        const indent=(raw.match(/^\s*/)[0].length);
+        const pad=Math.floor(indent/2)*16;
+        const mm=t.match(/^(\d{1,2})[.、)]\s*([\s\S]*)$/);
+        html+='<div style="margin:5px 0 5px '+pad+'px"><span style="color:var(--accent);font-weight:800;margin-right:7px">'+mm[1]+'.</span>'+restore(inline(mm[2]))+'</div>';
+      }
+      else if(/^\*\*.+\*\*$/.test(t)) html+='<p style="font-weight:700;margin:10px 0 4px">'+restore(inline(t))+'</p>';
+      else html+='<p style="margin:6px 0">'+restore(inline(t))+'</p>';
+    }
+    return html;
+  }
+
+  /* =========================================================
+     五、上下文与提示词（双轨）
+     ========================================================= */
+  function zeroBaseOn(){
+    const el=document.getElementById('zeroBase');
+    if(el) return !!el.checked;
+    return planZero;
+  }
+  function bookCtx(limit){
+    const b=currentBook();
+    if(!b||!b.text) return '（没有任何指定教材：请按大学通用教材体系回答，先给定义再给例子）';
+    return '【课程资料《'+b.title+'》节选】\n'+b.text.slice(0,limit||2600);
+  }
+  function zeroHint(){
+    return zeroBaseOn()
+      ? '学生是零基础：不要假设他认识术语。第一次出现的概念要用一句话解释；讲规则时先给"最简可套用版本"再补细节；必要时先补前置知识。'
+      : '学生有一定基础：可以直接用常规术语，重点放在考点、易错点和提分方法。';
+  }
+  function langStyleHint(){
+    return '注意：本课程是语言课，被讲语言的原句/例词保留原文，所有讲解、翻译、解析用简体中文；只在这一类课程里使用"例句/翻译/音标"这类内容，不要输出数学公式式内容。';
+  }
+  function acadStyleHint(){
+    return '注意：本课程是非语言学科。不要输出"例句/翻译/音标/句型"这类语言课内容，一律用"例题/解题步骤/公式/定理"来表达；公式用 LaTeX（$...$ 包裹）。';
+  }
+
+  /* =========================================================
+     六、对话学习
+     ========================================================= */
+  function addMsg(role,text){
+    const box=document.getElementById('msgs');
+    const div=document.createElement('div');
+    div.className='msg '+role;
+    div.innerHTML=role==='ai'?'<div class="txt">'+renderMD(text)+'</div>':esc(text);
+    box.appendChild(div);
+    box.scrollTop=box.scrollHeight;
+  }
+
+  function qchip(text){
+    const ta=document.getElementById('chatIn');
+    ta.value=text; ta.focus(); showTab('chat');
+    if(!/[:：]\s*$/.test(text)) sendMsg();
+  }
+
+  async function sendMsg(){
+    const inp=document.getElementById('chatIn');
+    const q=inp.value.trim();
+    if(!q) return;
+    addMsg('user',q);
+    inp.value='';
+    const st=document.getElementById('chatStatus');
+    const isL=isLang(q);
+    const system='你是一位耐心的大学课程辅导老师，学生正在准备期末考试。请基于学生提供的课程资料回答问题，用简体中文。'
+      +'要求：①先直接回答结论，再展开解释；②'+(isL?'凡涉及语法/句型，给出可套用的结构骨架和 2~3 个例句（原文 + 中文）':'凡涉及公式/定理，给出适用条件和 1~2 道小例题（含答案）')
+      +'；③点明期末考试的考法和常见陷阱；④如果学生贴了作业、题目或译文，请逐句批改/拆解，指出错误类型并给出正确版本；'
+      +'⑤资料没覆盖的地方可补充通用知识，但标注"（延伸）"，不要编造资料里不存在的考点。'
+      +(isL?langStyleHint():acadStyleHint());
+    const snip=currentBook()&&currentBook().text?('\n\n'+bookCtx(2500)):'\n\n（没有指定教材：请按大学通用教材体系回答，先给定义再给例子）';
+    document.getElementById('sendBtn').disabled=true;
+    status(st,'模型生成中…',true);
+    try{
+      const answer=await llm([{role:'system',content:system},{role:'user',content:'我的问题：'+q+snip}],tick(st));
+      addMsg('ai',answer);
+      status(st,'');
+    }catch(e){
+      addMsg('ai','⚠️ '+errMsg(e));
+      status(st,'');
+    }finally{
+      document.getElementById('sendBtn').disabled=false;
+    }
+  }
+
+  /* =========================================================
+     七、拆解讲解：考试画像 → 模块卡片 → 定制方案 → 精讲 → 分档练习 → 提问
+     ========================================================= */
+  // 提问区（learnAsk）读取的上下文：当前学科 / 当前模块 / 当前正在看的内容
+  let learn={ topic:'', branches:[], subBranches:[], currentBranch:'', path:[], busy:false,
+              context:'', examples:null, exIdx:0, quiz:null, quizIdx:0, stats:{right:0,wrong:0} };
+  // 学习方案状态
+  let plan={subject:'',isLang:false,profile:[],modules:[],level:'',target:'',planText:'',module:'',materials:[],web:[],bank:null,exam:[],paperCache:{}};
+  let planZero=false;   // 零基础标记（页面已无 #zeroBase 多选框，zeroBaseOn 从这里读）
+  let planDiff='基础';  // 最近一次练习难度
+
+  function appendStep(tag,markdown,extraHtml){
+    const box=document.getElementById('learnSteps');
+    const card=document.createElement('div');
+    card.className='step-card';
+    card.innerHTML='<div class="step-tag">'+tag+'</div><div class="md-body">'+renderMD(markdown)+'</div>'+(extraHtml||'');
+    box.appendChild(card);
+    renderMath(card);
+    box.scrollIntoView({behavior:'smooth',block:'end'});
+    return card;
+  }
+  function renderMath(root){
+    if(window.renderMathInElement){
+      try{ renderMathInElement(root,{delimiters:[{left:'$',right:'$',display:false},{left:'$$',right:'$$',display:true}],throwOnError:false}); }catch(e){}
+    }
+  }
+  function setBusy(on,msg){
+    learn.busy=on;
+    const st=document.getElementById('learnStatus');
+    if(on) status(st,msg,true);
+    document.querySelectorAll('#learnSteps button').forEach(b=>{ b.disabled=on; });
+  }
+  function tick(st){ return (n,t)=>{
+    const txt = (t>0 && n===0)
+      ? ('🧠 模型思考中… 已思考 '+t+' 字（推理模型会先想再答）')
+      : ('模型输出中… '+n+' 字'+(t?(' · 思考 '+t+' 字'):''));
+    status(st,txt,true);
+  }; }
+  function fillTopic(t){ document.getElementById('learnIn').value=t; }
+
+  /* ---------- 机器可读格式的健壮解析 ---------- */
+  function planBlock(raw,name){
+    const text=String(raw||'').replace(/\r/g,'');
+    let m=text.match(new RegExp('\\['+name+'\\]([\\s\\S]*?)\\[END\\]','i'));
+    if(!m) m=text.match(new RegExp('\\['+name+'\\]([\\s\\S]*?)(?=\\n\\s*\\[[A-Z]+\\]|$)','i'));
+    return m?m[1]:'';
+  }
+  function planRows(block){
+    return String(block||'').split('\n')
+      .map(l=>l.trim().replace(/^[-*•]\s*/,''))
+      .map(l=>l.replace(/^\|/,'').replace(/\|$/,'').trim())
+      .filter(l=>l && !/^\[/.test(l) && !/^[（(]/.test(l));
+  }
+  function planFallback(st,raw,msg){
+    const card=appendStep('⚠️ 没解析出结构','');
+    card.querySelector('.md-body').innerHTML='<p style="color:var(--gold);margin-bottom:8px">'
+      +esc(msg||'格式没解析出来，可重试。')+'</p>'+renderMD(raw);
+    status(st,'⚠️ 格式没解析出来，可重试');
+  }
+  // 模型没按标记输出时，直接按"含几个竖线"扫行，尽量把表格救回来
+  function planLooseRows(raw,minPipes){
+    return String(raw||'').split('\n').map(l=>l.trim())
+      .filter(l=>{
+        if(!l||/^\[/.test(l)) return false;
+        const n=(l.match(/\|/g)||[]).length;
+        return n>=minPipes && !/^[-—─:：|\s]+$/.test(l);
+      }).map(l=>l.replace(/^\|/,'').replace(/\|$/,'').trim());
+  }
+  function planParseProfile(raw){
+    let rows=planRows(planBlock(raw,'PROFILE'));
+    if(rows.length<2) rows=planLooseRows(raw,2);
+    return rows.map(l=>{
+      const p=l.split('|').map(s=>s.trim());
+      return {type:p[0]||'',score:p[1]||'',note:p[2]||''};
+    }).filter(r=>r.type&&r.score&&!/^[-—─:：]+$/.test(r.type));
+  }
+  function planParseModules(raw){
+    let rows=planRows(planBlock(raw,'MODULES'));
+    if(rows.length<2) rows=planLooseRows(raw,3);
+    return rows.map(l=>{
+      const p=l.split('|').map(s=>s.trim());
+      return {name:p[0]||'',why:p[1]||'',freq:p[2]||'中',time:p[4]||'',
+              points:(p[3]||'').split(/[;；、]/).map(s=>s.trim()).filter(Boolean)};
+    }).filter(m=>m.name&&!/^[-—─:：]+$/.test(m.name));
+  }
+  // 模型彻底不配合时的通用模块（保证页面永远有东西可点）
+  // 四六级分值写死在代码里：这类硬事实不能让模型猜
+  function examFact(subject){
+    const s=String(subject||'').replace(/\s/g,'').toUpperCase();
+    const rows4=[['写作','15%（106.5 分）','短文写作 120~180 词，30 分钟'],
+                 ['听力','35%（248.5 分）','短篇新闻/长对话/听力篇章，25 分钟'],
+                 ['阅读','35%（248.5 分）','选词填空/长篇阅读/仔细阅读，40 分钟'],
+                 ['翻译','15%（106.5 分）','汉译英段落 140~160 字，30 分钟']];
+    if(/四级|CET-?4/.test(s)) return {name:'大学英语四级（CET-4，710 分制）',rows:rows4};
+    if(/六级|CET-?6/.test(s)) return {name:'大学英语六级（CET-6，710 分制）',rows:rows4};
+    return null;
+  }
+  const GRAMMAR_WORDS=/时态|从句|非谓语|虚拟语气|主谓一致|冠词|介词|代词|形容词|副词|连词|名词|动词|语态|倒装|省略/;
+  function planTemplates(){
+    return plan.isLang
+      ? [{name:'写作',why:'分值高、可模板化，提分最快',freq:'高',time:'3 小时',points:['三段式结构','高频句型','评分标准']},
+         {name:'听力',why:'短时间可提分，技巧性强',freq:'高',time:'3 小时',points:['关键词预判','数字与时间','同义替换']},
+         {name:'阅读',why:'分值占比最大',freq:'高',time:'4 小时',points:['长难句拆解','定位技巧','选项排除']},
+         {name:'翻译',why:'可背可套，性价比高',freq:'中',time:'2 小时',points:['中国特色表达','句式转换','高频搭配']},
+         {name:'选词填空',why:'规则固定，学会就稳',freq:'中',time:'1.5 小时',points:['词性判断','搭配习惯','上下文线索']}]
+      : [{name:'题型与分值分布',why:'先知道分数从哪来',freq:'高',time:'30 分钟',points:['题型清单','分值占比','时间分配']},
+         {name:'基础概念与定义',why:'一切推导的地基',freq:'高',time:'2 小时',points:['核心定义','符号含义','适用条件']},
+         {name:'核心公式与定理',why:'计算题直接套用',freq:'高',time:'3 小时',points:['必背公式','定理条件','变形技巧']},
+         {name:'典型解法与步骤',why:'把题做成流程',freq:'高',time:'3 小时',points:['标准步骤','常见套路','计算技巧']},
+         {name:'易错点与陷阱',why:'少丢分等于提分',freq:'中',time:'2 小时',points:['高频错误','隐含条件','边界情况']}];
+  }
+
+  /* ---------- 1) 考试画像 + 模块卡片 ---------- */
+  async function fetchMaterial(subject){
+    try{
+      const r=await fetch('/api/material?q='+encodeURIComponent(subject),{cache:'no-store'});
+      if(!r.ok) return [];
+      const j=await r.json();
+      return (j.sources||[]).filter(x=>x&&x.text);
+    }catch(e){ return []; }
+  }
+  function matCtxBlock(mats){
+    if(!mats||!mats.length) return '';
+    return '\n\n【以下是可引用的教材原文，讲解必须依据它，不许编造；引用时标 [来源1]/[来源2]】\n'
+      +mats.map((m,i)=>'[来源'+(i+1)+'] '+m.title+'\n'+String(m.text).slice(0,1600)).join('\n\n');
+  }
+  function renderSourceCard(){
+    const mats=plan.materials||[];
+    const card=appendStep('📚 开放教材','');
+    const body=card.querySelector('.md-body');
+    if(!mats.length){
+      body.innerHTML='<p style="color:var(--gold);margin:0">这门课没有对应的开放教材（中文专业课教材全文多数不公开）。讲解按<b>大学通用教材体系</b>组织：先定义、再例题、最后考点与易错，公式与步骤都写全。</p>';
+      return;
+    }
+    body.innerHTML='<p style="margin:0 0 10px;color:var(--muted);font-size:13px">讲解会引用下面这些开放教材原文（OpenStax / LibreTexts，可点开核对）：</p>'
+      + mats.map((m,i)=>'<div style="margin-bottom:8px"><b>[来源'+(i+1)+']</b> '
+          + (m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(m.title)+'</a>':esc(m.title))
+          + '<div style="color:var(--muted);font-size:12px;margin-top:3px">'+esc(String(m.text).slice(0,120))+'…</div></div>').join('');
+  }
+
+  async function fetchSearch(q){
+    try{
+      const r=await fetch('/api/search?q='+encodeURIComponent(q),{cache:'no-store'});
+      if(!r.ok) return [];
+      const j=await r.json();
+      return (j.results||[]).filter(x=>x&&x.url);
+    }catch(e){ return []; }
+  }
+
+  /* 给检索类请求加硬超时：宁可少一条来源，也不让学生干等 */
+  function withTimeout(p, ms, fallback){
+    return Promise.race([p, new Promise(r=>setTimeout(()=>r(fallback), ms))]);
+  }
+
+  async function fetchExam(q){
+    try{
+      const r=await fetch('/api/exam?q='+encodeURIComponent(q),{cache:'no-store'});
+      if(!r.ok) return [];
+      const j=await r.json();
+      return (j.results||[]).filter(x=>x&&x.url);
+    }catch(e){ return []; }
+  }
+  function renderExamCard(){
+    const list=plan.exam||[];
+    if(!list.length) return;
+    if(plan.bank&&plan.bank.total) return;   // 已有内置真题库，就不用网络试卷卡
+    const card=appendStep('📄 网络真题 / 试卷 · '+esc(plan.subject),'');
+    card.querySelector('.md-body').innerHTML=
+      '<p style="margin:0 0 8px;font-size:12.5px;color:var(--gold)">这门课没有内置真题库，下面是从网上检索到的公开试卷/真题页，点开可直接对照题型：</p>'
+      +list.map((x,i)=>'<div style="margin-bottom:8px"><b>[试卷'+(i+1)+']</b> '
+        +'<a href="'+esc(x.url)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(x.title)+'</a>'
+        +'<div style="color:var(--muted);font-size:12px;margin-top:3px">'+esc((x.snippet||'').slice(0,90))+'</div></div>').join('')
+      +'<p style="margin:6px 0 0;font-size:12px;color:var(--muted)">网络试卷非官方渠道，答案以老师/教务处为准；本页练习会按你选的题型和难度自动出题。</p>';
+  }
+
+  /* ---------- 真题题库（/api/bank：索引 + 单套详情） ---------- */
+  async function fetchBank(subject){
+    try{
+      const r=await fetch('/api/bank?q='+encodeURIComponent(subject),{cache:'no-store'});
+      if(!r.ok) return null;
+      const j=await r.json();
+      return (j&&j.total)?j:null;
+    }catch(e){ return null; }
+  }
+  async function loadPaper(id){
+    plan.paperCache=plan.paperCache||{};
+    if(plan.paperCache[id]) return plan.paperCache[id];
+    const r=await fetch('/api/bank?id='+encodeURIComponent(id),{cache:'no-store'});
+    if(!r.ok) throw new Error('这套真题暂时取不到');
+    const p=await r.json();
+    plan.paperCache[id]=p;
+    return p;
+  }
+  function bankTotals(){
+    const idx=plan.bank;
+    if(!idx||!idx.total) return {papers:0,years:0,questions:0,from:''};
+    let q=0;
+    idx.years.forEach(y=>y.papers.forEach(p=>q+=p.questions));
+    return {papers:idx.total, years:idx.years.length, questions:q,
+            from:(idx.years[idx.years.length-1]||{}).year||''};
+  }
+  function randomPaperId(){
+    const idx=plan.bank;
+    if(!idx||!idx.total) return '';
+    const all=[];
+    // 优先最近 3 个考期：真题越新越贴近现在的卷面
+    (idx.years.slice(0,3)).forEach(y=>y.papers.forEach(p=>all.push(p.id)));
+    return all[Math.floor(Math.random()*all.length)]||'';
+  }
+  function renderBankCard(){
+    const idx=plan.bank;
+    if(!idx||!idx.total) return;
+    const t=bankTotals();
+    const card=appendStep('🧾 真题题库 · '+esc(idx.label||''),'');
+    const bd=card.querySelector('.md-body');
+    bd.innerHTML='<p style="margin:0 0 10px;font-size:13px">收录 <b style="color:var(--gold)">'+t.papers+' 套</b>真题（'+esc(t.from)+' 至 '+esc(idx.years[0].year)+'，共 '+t.years+' 个考期），阅读 '+t.questions+' 题，并带写作/翻译题干。点一套直接做。</p>'
+      +idx.years.map((y,yi)=>'<details'+(yi===0?' open':'')+' style="margin:6px 0"><summary style="cursor:pointer;font-size:13px;color:var(--gold)">'+esc(y.year)+' · '+y.papers.length+' 套</summary>'
+        +y.papers.map(p=>{
+          const badges=[];
+          if(p.passages) badges.push('阅读 '+p.questions+' 题');
+          if(p.writing) badges.push('写作');
+          if(p.translation) badges.push('翻译');
+          if(p.answers) badges.push('官方答案 '+p.answers);
+          return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line)">'
+            +'<b style="font-size:13px;min-width:50px">第 '+p.set+' 套</b>'
+            +'<span style="font-size:12px;color:var(--muted);flex:1">'+esc(badges.join(' · '))+'</span>'
+            +(p.passages?'<button class="btn sm" data-read="'+esc(p.id)+'">📖 练阅读</button>':'')
+            +'</div>';
+        }).join('')
+        +'</details>').join('')
+      +'<p style="margin:10px 0 0;font-size:12px;color:var(--muted)">有官方答案的套会即时判对错；没有官方答案的，由 AI 依据原文逐题解析（标注「AI 解析」）。</p>';
+    bd.querySelectorAll('[data-read]').forEach(btn=>{
+      btn.addEventListener('click',()=>startBankRead(btn.dataset.read));
+    });
+  }
+  function webCtxBlock(list){
+    if(!list||!list.length) return '';
+    return '\n\n【网络检索结果（可能不准确，引用时标 [网络N]，并且只采信与题目直接相关的内容）】\n'
+      +list.slice(0,5).map((x,i)=>'[网络'+(i+1)+'] '+x.title+'\n'+(x.snippet||'')).join('\n\n');
+  }
+  function renderWebCard(){
+    const list=plan.web||[];
+    if(!list.length) return;
+    const card=appendStep('🔎 网络检索结果','');
+    card.querySelector('.md-body').innerHTML='<p style="margin:0 0 8px;color:var(--muted);font-size:13px">以下结果来自 Bing，仅供参考，请自行核对：</p>'
+      +list.slice(0,5).map((x,i)=>'<div style="margin-bottom:8px"><b>[网络'+(i+1)+']</b> <a href="'+esc(x.url)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(x.title)+'</a>'
+        +'<div style="color:var(--muted);font-size:12px;margin-top:2px">'+esc((x.snippet||'').slice(0,110))+'</div></div>').join('');
+  }
+  async function planGenerate(){
+    const inp=document.getElementById('learnIn');
+    const subject=(inp.value||'').trim();
+    if(!subject){ alert('请先输入学科或考试名称，例如：大学英语四级'); return; }
+    const st=document.getElementById('learnStatus');
+    const btn=document.getElementById('learnBtn');
+    const box=document.getElementById('learnSteps');
+    plan={subject:subject,isLang:isLang(subject),profile:[],modules:[],level:'',target:'',planText:'',module:'',materials:[],web:[],bank:null,exam:[],paperCache:{}};
+    learn.topic=subject; learn.currentBranch=''; learn.context='';
+    renderMode();
+    box.innerHTML='';
+    planDiff='基础';
+    btn.disabled=true;
+    const langLabel=plan.isLang?'语言/文科类':'理工/非语言类';
+    const system='你是一位熟悉中国大学期末考试与四六级考纲的教研老师。学科：'+subject+'。学科类型：'+langLabel+'。\n\n'
+      +'请严格按下面的机器可读格式输出，不要任何额外文字、不要解释、不要 Markdown 代码块：\n\n'
+      +'[PROFILE]\n题型|分值占比|一句话说明\n（这里写 4~6 行，覆盖这张卷子的实际题型；分值占比用百分比或"X分/总分"；说明写这个题型在考什么）\n[END]\n\n'
+      +'[MODULES]\n模块名|为什么重要（≤20字）|考频：高/中/低|知识点用分号隔开（3~5 个，每个≤12字）|建议投入（如"2 小时"）\n（这里写 6~10 行，按"性价比"从高到低排序：分值高、提分快的排前面）\n[END]\n\n'
+      +'规则：\n'
+      +'- 语言/文科类（如四六级）：题型按真实卷面（写作、听力、阅读、翻译、选词填空等），模块要对应"专项知识储备训练"，例如"听力-数字与时间""阅读-长难句拆解""翻译-中国特色表达"。\n'
+      +'- 非语言/理工类：题型按真实卷面（选择、填空、计算、证明、综合等），模块对应"内在专业知识"，例如"极限的计算""矩阵的秩"。\n'
+      +'- 严禁把"时态""从句""非谓语""虚拟语气"这类语法点当作模块名。\n'
+      +'- 只输出上述两个区块，不要写"好的""以下是"。';
+    try{
+      status(st,'正在检索教材、真题库与网上资料…',true);
+      const got=await Promise.all([
+        withTimeout(fetchMaterial(subject),5000,[]),
+        withTimeout(fetchSearch(subject+' 考点 重点 习题 讲解'),4000,[]),
+        withTimeout(fetchBank(subject),5000,null),
+        withTimeout(fetchExam(subject),5000,[])
+      ]);
+      plan.materials=got[0]; plan.web=got[1]; plan.bank=got[2]; plan.exam=got[3];
+      const raw=await llm([{role:'system',content:system+matCtxBlock(plan.materials)+webCtxBlock(plan.web)},
+        {role:'user',content:bookCtx(1600)+'\n\n请按格式输出：'+subject+'\n'+(plan.isLang?langStyleHint():acadStyleHint())}],tick(st));
+      plan.planText=raw;
+      plan.profile=planParseProfile(raw);
+      plan.modules=planParseModules(raw);
+      // 模块没解析出来就自动重问一次，只要模块行，格式更死
+      if(plan.modules.length<3){
+        status(st,'模块没解析出来，正在重试一次…',true);
+        try{
+          const kind = plan.isLang
+            ? '语言/文科类，模块必须是题型专项，例如"听力-数字与时间""阅读-长难句"'
+            : '理工/非语言类，模块是专业知识模块';
+          const sys2='只输出模块行，不要任何标题、解释、代码块。每行 5 段，用 | 分隔：\n'
+            +'模块名|为什么重要（≤20字）|高/中/低|知识点1;知识点2;知识点3|建议投入\n'
+            +'输出 6~8 行。学科：'+subject+'（'+kind+'）。\n'
+            +'严禁用"时态/从句/非谓语/虚拟语气"这类语法点当模块名。';
+          const raw2=await llm([{role:'system',content:sys2},{role:'user',content:'学科：'+subject}],tick(st));
+          const m2=planParseModules(raw2);
+          if(m2.length>=3) plan.modules=m2;
+          if(!plan.profile.length) plan.profile=planParseProfile(raw2);
+        }catch(e){}
+      }
+      if(!plan.modules.length) plan.modules=planTemplates();
+      // 语言类：模型爱把语法点当模块，按要求强制换成题型专项
+      if(plan.isLang && plan.modules.some(m=>GRAMMAR_WORDS.test(m.name))){
+        plan.modules=planTemplates();
+      }
+      const fact=examFact(subject);
+      if(fact){
+        plan.factName=fact.name;
+        plan.profile=fact.rows.map(r=>({type:r[0],score:r[1],note:r[2]}));
+      }
+      if(!plan.profile.length&&!plan.isLang){
+        plan.profile=[{type:'题型（通用模板）',score:'—',note:'模型没给出分值表，先按模块学；可重试生成'}];
+      }
+      if(!plan.profile.length&&!plan.modules.length){
+        planFallback(st,raw);
+      }else{
+        renderProfileCard();
+        renderSourceCard();
+        renderWebCard();
+        renderBankCard();
+        renderExamCard();
+        renderModuleCard();
+        document.getElementById('learnAsk').style.display='block';
+        status(st,'✅ 画像和模块已生成，选一个模块开始，或先定制方案');
+      }
+    }catch(e){
+      console.error('planGenerate',e);
+      status(st,'生成失败：'+errMsg(e));
+    }finally{
+      btn.disabled=false;
+    }
+  }
+
+  function renderProfileCard(){
+    const card=appendStep('📊 考试画像 · 题型与分值','');
+    const bd=card.querySelector('.md-body');
+    let h='<p style="font-size:13px;color:var(--muted);margin-bottom:8px">先看清这张卷子怎么给分，再决定学什么</p>';
+    if(!plan.profile.length){
+      h+='<p style="color:var(--gold);font-size:13px">画像没解析出来，可直接看下面的模块卡片。</p>';
+    }else{
+      h+='<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>'
+        +['题型','分值占比','说明'].map(t=>'<th style="text-align:left;padding:8px 10px;background:var(--card2);border-bottom:1px solid var(--line);color:var(--gold);font-weight:700">'+t+'</th>').join('')
+        +'</tr></thead><tbody>'
+        +plan.profile.map(r=>'<tr>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);font-weight:700">'+esc(r.type)+'</td>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);color:var(--gold);white-space:nowrap">'+esc(r.score)+'</td>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted)">'+esc(r.note)+'</td>'
+          +'</tr>').join('')
+        +'</tbody></table>';
+    }
+    bd.innerHTML=h;
+    if(!plan.isLang){
+      const qb=document.createElement('div');
+      qb.style.cssText='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:12px';
+      const lab=document.createElement('span');
+      lab.style.cssText='font-size:12.5px;color:var(--muted)';
+      lab.textContent='📎 想要更多配套习题：';
+      qb.appendChild(lab);
+      [['examcoo','考试酷'],['openstax','OpenStax'],['mit','MIT OCW']].forEach(pair=>{
+        const b=document.createElement('button');
+        b.className='btn sm';
+        b.textContent='去 '+pair[1]+' 找题';
+        b.addEventListener('click',()=>{
+          const k=document.getElementById('resKw');
+          if(k) k.value=plan.subject;
+          jump(pair[0]);
+        });
+        qb.appendChild(b);
+      });
+      card.appendChild(qb);
+    }
+    return card;
+  }
+
+  function renderModuleCard(){
+    const card=appendStep('🗂 学习模块卡片','');
+    const bd=card.querySelector('.md-body');
+    let h='';
+    if(!plan.isLang) h+='<p style="font-size:13px;color:var(--muted);margin-bottom:10px">这是这张卷子的知识地图，点任意模块开始</p>';
+    if(!plan.modules.length){
+      h+='<p style="color:var(--gold);font-size:13px">模块没解析出来，可重试或换个说法再生成一次。</p>';
+    }else{
+      h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">';
+      plan.modules.forEach((m,i)=>{
+        const f=/高/.test(m.freq)
+          ? 'background:rgba(255,107,107,.16);color:#ffc9c9;border:1px solid rgba(255,107,107,.5)'
+          : (/低/.test(m.freq)
+            ? 'background:rgba(255,255,255,.06);color:var(--muted);border:1px solid var(--line)'
+            : 'background:rgba(230,181,102,.14);color:#f2d8a5;border:1px solid rgba(230,181,102,.45)');
+        h+='<div style="border:1px dashed var(--line);border-radius:12px;background:var(--card2);padding:12px 13px">'
+          +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">'
+          +'<span style="font-size:12px;color:var(--muted)">#'+(i+1)+'</span>'
+          +'<b style="font-size:14.5px">'+esc(m.name)+'</b>'
+          +'<span style="font-size:11.5px;border-radius:999px;padding:1px 8px;white-space:nowrap;'+f+'">考频 '+(esc(m.freq)||'中')+'</span>'
+          +'</div>'
+          +(m.why?'<div style="font-size:12px;color:var(--muted);line-height:1.55">'+esc(m.why)+'</div>':'')
+          +(m.points.length?'<div style="margin-top:6px">'+m.points.map(p=>'<span class="chip" style="cursor:default">'+esc(p)+'</span>').join('')+'</div>':'')
+          +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px">'
+          +'<span style="font-size:11.5px;color:var(--muted)">'+(m.time?'建议投入 '+esc(m.time):'')+'</span>'
+          +'<button class="btn sm" data-midx="'+i+'">开始学 ▶</button>'
+          +'</div></div>';
+      });
+      h+='</div>';
+    }
+    bd.innerHTML=h;
+    bd.querySelectorAll('[data-midx]').forEach(b=>b.addEventListener('click',()=>planTeach(+b.dataset.midx)));
+
+    const cust=document.createElement('div');
+    cust.style.cssText='margin-top:14px;border-top:1px dashed var(--line);padding-top:12px';
+    cust.innerHTML='<div style="font-size:13.5px;font-weight:700;margin-bottom:8px">🎯 定制我的方案</div>'
+      +'<div id="planLevelChips" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+      +['零基础','中等','较好'].map(l=>'<span class="chip'+(l==='中等'?' blue':'')+'" data-level="'+l+'">'+l+'</span>').join('')
+      +'</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+      +'<input id="planTarget" type="text" placeholder="目标分数，如 425 / 500 / 85" style="flex:1;min-width:170px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--fg);outline:none">'
+      +'<button class="btn pri" id="planCustBtn" onclick="planCustomize()">按我的水平生成方案</button>'
+      +'</div>';
+    card.appendChild(cust);
+    const chips=cust.querySelectorAll('[data-level]');
+    chips.forEach(ch=>ch.addEventListener('click',()=>{
+      chips.forEach(x=>x.classList.remove('blue'));
+      ch.classList.add('blue');
+      plan.level=ch.dataset.level;
+    }));
+    return card;
+  }
+
+  /* ---------- 2) 按水平与目标分数定制方案 ---------- */
+  async function planCustomize(){
+    if(!plan.subject){ alert('请先生成学习方案'); return; }
+    const level=plan.level||'中等';
+    plan.level=level;
+    planZero=(level==='零基础');
+    const zb=document.getElementById('zeroBase');
+    if(zb) zb.checked=planZero;
+    const tEl=document.getElementById('planTarget');
+    plan.target=(tEl&&tEl.value.trim())||'';
+    const st=document.getElementById('learnStatus');
+    const cbtn=document.getElementById('planCustBtn');
+    if(cbtn) cbtn.disabled=true;
+    setBusy(true,'正在按「'+level+'」定制方案…');
+    const profileStr=plan.profile.length?plan.profile.map(r=>r.type+' '+r.score).join('；'):'（未提供）';
+    const moduleNames=plan.modules.length?plan.modules.map(m=>m.name).join('、'):'（未提供）';
+    const system='你是学习规划师。学科：'+plan.subject+'。学生水平：'+level+'。目标分数：'+(plan.target||'未填写')+'。下面是这张卷子的题型分值：'+profileStr+'；可选模块：'+moduleNames+'。\n\n'
+      +'请输出一份可执行方案，严格用下面的行格式（不要额外文字）：\n'
+      +'[PLAN]\n优先级|模块名|投入时长|这一步要达成什么（≤20字）\n（按学习顺序写 4~7 行，只从给定模块里选）\n[END]\n'
+      +'[ADVICE]\n2~3 句总策略：先攻什么、为什么、哪里可以放弃\n[END]';
+    try{
+      const raw=await llm([{role:'system',content:system},
+        {role:'user',content:bookCtx(1400)+'\n\n请为「'+plan.subject+'」定制方案（水平：'+level+'，目标分数：'+(plan.target||'未填写')+'）'}],tick(st));
+      plan.planText=raw;
+      const rows=planRows(planBlock(raw,'PLAN')).map(l=>{
+        const p=l.split('|').map(s=>s.trim());
+        return {pri:p[0]||'',mod:p[1]||'',time:p[2]||'',goal:p[3]||''};
+      }).filter(r=>r.mod&&!/^[-—─:：]+$/.test(r.mod));
+      const advice=planRows(planBlock(raw,'ADVICE')).join('\n');
+      if(!rows.length&&!advice){
+        planFallback(st,raw);
+      }else{
+        renderPlanCard(rows,advice);
+        status(st,'✅ 专属方案已生成，点表格里的模块名就能开始学');
+      }
+    }catch(e){
+      console.error('planCustomize',e);
+      status(st,'生成失败：'+errMsg(e));
+    }finally{
+      setBusy(false);
+      if(cbtn) cbtn.disabled=false;
+    }
+  }
+
+  function renderPlanCard(rows,advice){
+    const card=appendStep('📋 你的专属方案','');
+    const bd=card.querySelector('.md-body');
+    let h='';
+    if(plan.level==='零基础') h+='<div class="tip" style="margin:0 0 10px">零基础路线：先补前置，再上题型</div>';
+    h+='<p style="font-size:13px;color:var(--muted);margin-bottom:8px">'
+      +esc(plan.subject)+' · 水平 '+esc(plan.level||'中等')+(plan.target?' · 目标 '+esc(plan.target):'')+'</p>';
+    if(rows.length){
+      h+='<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>'
+        +['优先级','模块','时长','达成目标'].map(t=>'<th style="text-align:left;padding:8px 10px;background:var(--card2);border-bottom:1px solid var(--line);color:var(--gold);font-weight:700">'+t+'</th>').join('')
+        +'</tr></thead><tbody>'
+        +rows.map(r=>'<tr>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);white-space:nowrap">'+esc(r.pri)+'</td>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line)"><span data-mod="'+esc(r.mod)+'" style="color:var(--accent2);cursor:pointer;border-bottom:1px dotted var(--accent2)">'+esc(r.mod)+'</span></td>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap">'+esc(r.time)+'</td>'
+          +'<td style="padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted)">'+esc(r.goal)+'</td>'
+          +'</tr>').join('')
+        +'</tbody></table>';
+    }
+    if(advice) h+='<div style="margin-top:12px;font-size:13px;color:var(--fg);line-height:1.7">'+renderMD(advice)+'</div>';
+    bd.innerHTML=h;
+    bd.querySelectorAll('[data-mod]').forEach(el=>el.addEventListener('click',()=>{
+      const name=el.dataset.mod;
+      let i=plan.modules.findIndex(m=>m.name===name);
+      if(i<0) i=plan.modules.findIndex(m=>m.name.indexOf(name)>=0||name.indexOf(m.name)>=0);
+      if(i>=0) planTeach(i);
+      else alert('这个模块不在模块卡片里，请回上面的卡片里选一个');
+    }));
+    return card;
+  }
+
+  /* ---------- 3) 模块精讲 ---------- */
+  function langKindOf(name){
+    if(/听力/.test(name)) return 'listen';
+    if(/阅读/.test(name)) return 'read';
+    if(/选词|填空/.test(name)) return 'cloze';
+    if(/翻译/.test(name)) return 'trans';
+    return 'write';
+  }
+  // 第 1 次调用：只产"能马上练的材料"，要求集中在前言，避免括号说明被抄进正文
+  function langCorpusPrompt(m){
+    const k=langKindOf(m.name);
+    const head='你是四级英语教研老师。严格按下述要求输出，不要任何解释：\n'
+      +'1. 只写下面「标题顺序」里的标题，标题原样保留，标题下直接写内容；\n'
+      +'2. 不许出现"要求""说明""示例""策略"这类字样；\n'
+      +'3. 不许重复同一个句子；总字数不超过 700 字。\n\n';
+    const need={
+      listen:'要求：写 8~10 轮 W:/M: 对话，场景贴合「'+m.name+'」，对话里至少有 2 个数字或时间；中文对照一句一行；最后出 3 道题，每题给 A-D 选项、答案和依据原句。\n\n标题顺序：\n🎧 对话原文\n中文对照\n❓ 三道题\n',
+      read:'要求：写一段 120 词左右的英文短文，学术或校园话题；中文概括一句话；出 2 道题，每题给 A-D 选项、答案和定位原句。\n\n标题顺序：\n📄 短文\n中文概括\n❓ 两道题\n',
+      cloze:'要求：写一段 100 词英文，留六个空 __1__ 到 __6__；给 7 个备选词（含 1 个干扰项）；给答案，每题注明词性理由；最后给中文对照。\n\n标题顺序：\n📄 语段\n词库\n答案\n中文对照\n',
+      write:'要求：给一道四级风格作文题（一句话）；写 120~150 词英文范文；逐句给中文。\n\n标题顺序：\n📝 题目\n范文\n逐句中文\n',
+      trans:'要求：给 4 句四级风格中文语段；写一版及格译文（直译但语法正确）；写一版高分译文（用更高级表达）。\n\n标题顺序：\n📄 中文语段\n✍️ 及格版\n✍️ 高分版\n'
+    }[k];
+    return head+need;
+  }
+  // 第 2 次调用：只产"应试技巧"，不许出题、不许重复材料
+  function langSkillPrompt(m){
+    const f=examFact(plan.subject);
+    const row=f?f.rows.find(r=>m.name.indexOf(r[0])>=0):null;
+    const fact=row?('真实信息（原样使用，不得改写）：'+row[0]+'，'+row[1]+'，'+row[2]+'。'):'不知道分值就写"以大纲为准"。';
+    return '你在为四级「'+m.name+'」总结应试要点。'+fact+'\n'
+      +'严格按下述要求输出：\n'
+      +'1. 只写下面五个标题，标题原样保留；每个标题下 1~3 行；\n'
+      +'2. 不要出题、不要重复材料、不要写英文清单；\n'
+      +'3. 易错点每条写成「错误示例 → 正确写法」。\n\n'
+      +'🎯 这个题型怎么考\n🧠 解题步骤\n🔁 同义替换 / 高频搭配\n⚠️ 易错点\n📌 记忆锚点\n';
+  }
+  // 退化检测：同一行反复出现说明模型跑飞了
+  function looksDegenerate(t){
+    const ls=String(t||'').split('\n').map(x=>x.trim()).filter(x=>x.length>12);
+    const cnt={}; let mx=0;
+    for(const l of ls){ cnt[l]=(cnt[l]||0)+1; if(cnt[l]>mx) mx=cnt[l]; }
+    return mx>=3;
+  }
+  async function planTeach(idx){
+    if(learn.busy) return;
+    const m=plan.modules[idx];
+    if(!m) return;
+    plan.module=m.name;
+    plan.level=plan.level||'中等';
+    learn.topic=plan.subject; learn.currentBranch=m.name;
+    const isL=plan.isLang;
+    const st=document.getElementById('learnStatus');
+    setBusy(true,'正在精讲「'+m.name+'」…');
+    const system = isL
+      ? (function(){
+          const f=examFact(plan.subject);
+          const row=f?f.rows.find(r=>m.name.indexOf(r[0])>=0):null;
+          const fact = row ? ('本模块真实信息（必须原样使用，不得改写）：'+row[0]+'，分值 '+row[1]+'，时间 '+row[2]+'。')
+                           : '如果不知道真实分值，就写"以大纲为准"，不要编造分数。';
+          const kind=/听力/.test(m.name)?'listen'
+                   :(/阅读/.test(m.name)?'read'
+                   :(/选词|填空/.test(m.name)?'cloze'
+                   :(/翻译/.test(m.name)?'trans':'write')));
+          const head='你是四六级英语教研老师，正在教一个学生（水平 '+plan.level+'，目标 '+(plan.target||'未填')+'）拿下「'+m.name+'」。'+fact+'\n'
+            +'下面是一份合格样例，请照它的格式和颗粒度，为「'+m.name+'」写一份新内容（知识点必须换成本模块的，不要照抄样例的英文句子）。\n'
+            +'只输出样例里出现的那些标题和内容，不要解释，不要输出思考过程，不要写"综上所述"。\n\n【样例开始】\n';
+          const ex={
+            write:'🎯 这个题型怎么考\n写作占 15%（106.5 分），30 分钟，阅卷看"内容是否扣题 + 语言是否准确 + 结构是否清楚"。\n- 字数不足 120 词直接扣分；- 漏掉题干要求的一个要点，内容分明显下降；- 通篇简单句、没有连接词，语言分上不去。\n'
+              +'🧠 解题步骤\n1. 读题干，10 秒内圈出"话题 + 要写几个要点"；2. 每个要点写一个中文短句；3. 把这三个短句翻成英文主干；4. 加连接词与开头结论句；5. 通读改主谓一致与时态。\n'
+              +'📝 满分样例\n题目：On-campus Food Waste\n范文：Nowadays, food waste has become a common sight on campus. Every day, a large amount of rice, vegetables and meat is thrown away in canteens, while many students still complain that meals are too expensive. This problem is mainly caused by two factors. First, canteens usually serve oversized portions, so students simply cannot finish them. Second, many students order more than they need simply because they are afraid of being hungry later, and they never think about the cost of wasting food. To solve this problem, canteens can offer half-size dishes at a lower price, and students should be encouraged to take only what they can finish. In addition, posters and short videos can remind students that every bowl of rice costs energy and money. Small changes in our daily habits will make a real difference, and a cleaner campus will benefit everyone.\n'
+              +'逐句：1) 如今校园里的食物浪费很常见。 2) 每天食堂里大量米饭和蔬菜被倒掉，而不少学生还在抱怨饭菜太贵。 3) 这个问题主要来自两个原因。 4) 一是食堂分量过大，学生根本吃不完。 5) 二是很多学生怕之后饿，点得比自己需要的多，从不考虑浪费的代价。 6) 解决办法是食堂低价提供半份菜，并鼓励学生按需取餐。 7) 此外，海报和短视频可以提醒学生每碗饭都耗费能源和金钱。 8) 日常习惯的小改变会带来真正的不同，更干净的校园会让每个人受益。\n'
+              +'✍️ 可套模板\n开头：【现象】has become a common sight. / Recently, 【现象】has aroused wide concern.\n中间：This problem is mainly caused by 【原因一】 and 【原因二】.\n结尾：To solve it, 【措施一】, and 【措施二】. Small changes will make a real difference.\n'
+              +'🗣️ 高频表达（英文 —— 中文）\nhas become a common sight —— 已成为常见现象；arouse wide concern —— 引起广泛关注；be mainly caused by —— 主要由…造成；take only what one can finish —— 按需取餐\n'
+              +'⚠️ 常见扣分点\n1. 主谓不一致：The number of students are…（应为 is）；2. 时态混乱：描述现状却用过去时；3. 漏要点：题干要求"原因+建议"，只写原因。\n'
+              +'📌 记忆锚点\n现象一句、原因两句、措施两句。\n',
+
+            listen:'🎧 这个题型怎么考\n听力占 35%（248.5 分），25 分钟，只放一遍；答案几乎都被同义替换改写，听到什么选什么通常错。\n- 数字与时间题必考，注意 from this month、used to 这类转折；- 对话里第二个人的话才是答案；- 长对话按场景出题。\n'
+              +'🧠 听前预判\n1. 选项全是数字 → 准备记价格、时间、数量；2. 选项是动作 → 听谁做了什么；3. 划出选项之间的差异词，只盯差异。\n'
+              +'🎧 真题式对话（先自己朗读两遍，再遮住中文听写）\nW: Excuse me, when does the library close on weekends?\nM: It used to be nine, but from this month it closes at half past ten, and on Sundays it is two hours earlier.\nW: Then I should return these books before eight thirty on Sunday.\nM: Right, and the reading room stays open till midnight every day.\n中文对照：女：周末图书馆几点关门？男：以前九点，这个月起十点半，周日提前两小时。女：那我周日八点半前还书。男：对，阅览室每天到午夜。\n'
+              +'❓ 三道题\n1. What time does the library close on Saturdays? A. 9:00 B. 10:30 C. 8:30 D. 12:00 → 答案 B（half past ten）\n2. When should the woman return the books? A. Before 8:30 Sunday B. Before 10:30 Sunday C. Before 9:00 Saturday D. Before midnight → 答案 A\n3. How late is the reading room open? A. 8:30 B. 10:30 C. Midnight D. 9:00 → 答案 C\n'
+              +'🔁 同义替换表\nused to be nine —— 过去是九点；half past ten —— 十点半；two hours earlier —— 提前两小时；stays open till midnight —— 开到午夜\n'
+              +'⚠️ 易错点\n- 只记第一个数字 9:00 就选，忽略 from this month；- 把 Sunday 的时间套到 Saturday；- 把 library 和 reading room 混为一谈。\n'
+              +'📌 记忆锚点\n先看选项猜问题，转折之后才是答案。\n',
+
+            read:'📖 这个题型怎么考\n阅读占 35%（248.5 分），40 分钟；仔细阅读一题 2 分最值钱，长篇阅读拼速度，选词填空拼词性。\n- 正确答案通常是原文的改写；- 选项里出现绝对词（all、must、never）多为错；- 题序与段落顺序基本一致。\n'
+              +'🧠 定位三步\n1. 先读题干，圈专有名词、数字、大写词（这些不会被改写）；2. 回原文找同义替换，不要找原词；3. 用"选项与原文是否同义"判定，不靠印象。\n'
+              +'📄 真题式短文（配两道题）\nMany students believe that reading faster means reading better. In fact, research on eye movements shows that skilled readers often slow down when they meet unfamiliar terms, while weak readers keep a constant speed and miss the meaning. The difference is not speed but whether the reader stops to connect new information with what is already known. Therefore, a slow reader who thinks about the text may understand more than a fast reader who simply finishes it.\n中文对照：很多学生以为读得越快越好。事实上，眼动研究发现，熟练读者遇到陌生术语会放慢速度，而弱读者保持匀速并漏掉意思。差别不在速度，而在是否停下来把新信息与已知信息连接起来。因此，慢而思考的读者可能比快速读完的读者理解更多。\n'
+              +'❓ 两道题\n1. What do skilled readers do when meeting unfamiliar terms? A. Read faster B. Skip them C. Slow down D. Guess the meaning → 答案 C（定位 skilled readers often slow down）\n2. What is the main idea? A. Speed decides understanding B. Thinking matters more than speed C. Weak readers read slowly D. Eye movements are useless → 答案 B\n'
+              +'🔁 同义替换表\nskilled —— 熟练的；unfamiliar terms —— 陌生术语；connect A with B —— 把 A 与 B 联系起来；constant speed —— 匀速\n'
+              +'⚠️ 易错点\n- 看到原文原词就选（正确答案是改写）；- 用常识代替原文，原文说 A、常识说 B，必须选 A；- 选绝对化选项。\n'
+              +'📌 记忆锚点\n圈名词回原文，找到同义再落笔。\n',
+
+            cloze:'🧩 这个题型怎么考\n选词填空属于阅读，10 题，每题 3.55 分，是 5 分钟内最快能拿的分；先判词性再选词，正确率明显更高。\n- 15 个词里只有 10 个能用，必有 5 个干扰项；- 同一词性常有两个候选，靠搭配排除。\n'
+              +'🧠 判断三步\n1. 给选项标词性（n./v./adj./adv.）；2. 看空格前后定词性：冠词后填名词，be 动词后填形容词或分词，情态动词后填动词原形；3. 同词性里用固定搭配和上下文排除。\n'
+              +'📄 真题式语段（演示三个空）\nOnline learning has become an important part of university life. Many students __1__ that they can study at their own pace, but some __2__ to finish tasks on time. A recent survey shows that students who set a fixed timetable are more __3__ to complete the course.\n词库：A. likely B. admit C. choices D. fail\n答案：1 B（动词原形） 2 D（fail to do） 3 A（be likely to do）\n中文：线上学习已成为大学生活的重要部分。很多学生承认可以按自己的节奏学习，但有些人没能按时完成任务。近期调查显示，设定固定时间表的学生更可能完成课程。\n'
+              +'🔁 高频搭配\nadmit that —— 承认；fail to do —— 未能做；be likely to do —— 很可能做\n'
+              +'⚠️ 易错点\n- 只按中文意思选，不看词性（把 likely 当名词）；- 忽略固定搭配；- 同一个词用两次（不会重复使用）。\n'
+              +'📌 记忆锚点\n先标词性，再看搭配，最后看意思。\n',
+
+            trans:'🎯 这个题型怎么考\n翻译占 15%（106.5 分），30 分钟，一段 140~160 字中文；按"内容完整 + 语言准确"给分，漏译比译错更亏。\n- 逐字硬翻是主要失分点；- 时态、单复数、冠词错得多；- 写完必须回读一遍。\n'
+              +'🧠 拆句四步\n1. 拆成 4~6 个短句，一句一个主谓；2. 先写主干（谁 + 做什么），再加修饰；3. 不会的词用上位词替换（刺绣 → traditional craft）；4. 检查时态、单复数、冠词。\n'
+              +'📄 真题式语段（中文）\n中国的茶文化历史悠久。如今，越来越多的年轻人开始喜欢喝茶，茶馆也成为朋友聚会的地方。\n'
+              +'✍️ 及格版\nChinese tea culture has a long history. Today, more and more young people begin to like drinking tea, and tea houses also become places for friends to meet.\n'
+              +'✍️ 高分版\nTea culture in China enjoys a long history. Nowadays, an increasing number of young people have developed a taste for tea, and teahouses have become popular gathering places for friends.\n'
+              +'🔁 中国特色表达（英文 —— 中文）\nenjoy a long history —— 历史悠久；an increasing number of —— 越来越多的；gathering place —— 聚会场所；develop a taste for —— 喜欢上\n'
+              +'⚠️ 易错点\n- 逐字硬翻（"历史悠久"写成 history is long）；- 主谓不一致、漏冠词；- 漏译半句。\n'
+              +'📌 记忆锚点\n先拆句写主干，不会的词换上位词。\n'
+          }[kind];
+          return head+ex+'【样例结束】';
+        })()
+      : '你是大学老师，正在用"讲给完全没学过的人听"的方式讲一个考试模块：'+m.name+'（学科 '+plan.subject+'，学生水平 '+plan.level+'）。\n'
+        +'学生要的是"看懂 + 会算"，所以必须给完整的解题过程，不许只给结论。严格按下面结构输出，小标题原样保留：\n'
+        +'🧩 一句话人话\n（一句大白话：这个模块到底解决什么问题。必须写，不能省略）\n'
+        +'🏠 生活比喻\n（一个日常类比，2~3 行）\n'
+        +'📐 正式定义/关键式\n（考试要求的标准定义或公式，公式用 $...$ 包裹）\n'
+        +'🔍 例题演示\n（一道典型例题：题干 → 解题思路 → 逐步代入 → 最终答案，每步都要写出来，不许跳步）\n'
+        +'⚠️ 易错点\n（3 条，每条写清"什么情况下会错、错了会怎样"）\n'
+        +'🎯 考法\n（这个模块在卷子上怎么考、常见陷阱）\n'
+        +'📌 记忆锚点\n（一句口诀，不超过 20 字）\n'
+        +'不要输出思考过程，不要复述题目要求。';
+    try{
+      // 语言类拆成两次小生成：先出"可练材料"，再出"应试技巧"，避免 7B 在长模板下退化
+      let raw;
+      const webN=(plan.web&&plan.web.length)?('；[网络] '+plan.web.slice(0,3).map(x=>x.title.slice(0,18)).join(' / ')):'';
+      const cite = (plan.materials&&plan.materials.length)
+        ? ('> 📚 依据：'+plan.materials.map((m,i)=>'[来源'+(i+1)+'] '+m.title).join('；')+'\n\n')
+        : '> ⚠️ 未检索到开放教材，以下讲解基于模型知识。\n\n';
+      if(plan.materials&&plan.materials.length){
+        plan.module = m.name;   // 保持模块名，资料由 matCtx 注入
+      }
+      if(isL){
+        // 写作/翻译：能从真题库取到题干就贴着真题讲，而不是用样例题目
+        let realTask='';
+        const part=/翻译/.test(m.name)?'translation':(/写作/.test(m.name)?'writing':'');
+        if(part && plan.bank && plan.bank.total){
+          try{
+            const p=await loadPaper(randomPaperId());
+            const txt=(p&&p[part])||'';
+            if(txt && txt.length>40){
+              realTask='【本次必须用这张卷子的真题题干（'+p.year+' 第'+p.set+'套）】\n'+txt+'\n\n';
+              const pc=appendStep('📄 真题题干 · '+esc(p.year)+' 第'+p.set+'套','');
+              pc.querySelector('.md-body').innerHTML='<p style="margin:0;font-size:13.5px;line-height:1.8">'+esc(txt)+'</p>'
+                +'<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">以上是卷面原题，下面的讲解就围绕它展开。</p>';
+            }
+          }catch(e){}
+        }
+        status(st,'正在出材料与应试技巧（并行）…',true);
+        // 两次生成并行发出，总耗时≈单次（原来串行要等两遍）
+        const AB=await Promise.all([
+          llm([{role:'system',content:langCorpusPrompt(m)+matCtxBlock(plan.materials)+webCtxBlock(plan.web)},
+            {role:'user',content:realTask+'模块：'+m.name+'。'+(realTask?'请直接围绕上面的真题题干展开（写作给满分范文、翻译给参考译文与逐句拆解），不要用样例里的题目。':'')+zeroHint()}],tick(st)),
+          llm([{role:'system',content:langSkillPrompt(m)},
+            {role:'user',content:'模块：'+m.name}],tick(st))
+        ]);
+        const A=AB[0], B=AB[1];
+        raw=A+'\n\n'+B;
+        if(looksDegenerate(raw)){
+          status(st,'模型输出跑飞了，正在重写材料…',true);
+          try{
+            const A2=await llm([{role:'system',content:langCorpusPrompt(m)+'\n4. 特别要求：只输出必要内容，绝不重复，总字数不超过 400 字。'},
+              {role:'user',content:'模块：'+m.name}],tick(st));
+            if(!looksDegenerate(A2)) raw=A2+'\n\n'+B;
+          }catch(e){}
+        }
+      }else{
+        raw=await llm([{role:'system',content:system+matCtxBlock(plan.materials)+webCtxBlock(plan.web)},
+          {role:'user',content:bookCtx(1500)+'\n\n请开始讲解模块：'+plan.module+'\n'+acadStyleHint()+zeroHint()}],tick(st));
+      }
+      // 写作/翻译的范文必须够字数，不足就让模型重写一次
+      let finalRaw=raw;
+      if(isL && /写作|翻译/.test(m.name)){
+        const seg=(raw.split('范文：')[1]||'').split('逐句')[0];
+        const words=(seg.match(/[A-Za-z][A-Za-z'-]*/g)||[]).length;
+        if(words<110){
+          status(st,'范文只有 '+words+' 词（要求≥120），正在重写一次…',true);
+          try{
+            const raw2=await llm([
+              {role:'system',content:system},
+              {role:'user',content:'上一个版本范文只有 '+words+' 词，不达标。请重新输出完整讲解，其他部分保持同样写法，但范文必须写到 125~150 词（多写原因和例子，不要注水）。'}
+            ],tick(st));
+            const seg2=(raw2.split('范文：')[1]||'').split('逐句')[0];
+            const w2=(seg2.match(/[A-Za-z][A-Za-z'-]*/g)||[]).length;
+            if(w2>words) finalRaw=raw2;
+          }catch(e){}
+        }
+      }
+      learn.context='学生正在学的模块：'+m.name+'（学科 '+plan.subject+'）。下面是我刚给他的讲解内容：\n'+finalRaw.slice(0,1500);
+      const card=appendStep('📖 '+esc(m.name)+' · 精讲',cite+finalRaw);
+      const wrap=document.createElement('div');
+      wrap.style.cssText='margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:12px';
+      const lab=document.createElement('span');
+      lab.style.cssText='font-size:12.5px;color:var(--muted);width:100%';
+      lab.textContent='练一练（每次 4 题）：';
+      wrap.appendChild(lab);
+      [['基础','🌱 基础题'],['进阶','🌿 进阶题'],['冲刺','🔥 冲刺题']].forEach(pair=>{
+        const b=document.createElement('button');
+        b.className='btn sm';
+        b.textContent=pair[1];
+        b.addEventListener('click',()=>planPractice(pair[0]));
+        wrap.appendChild(b);
+      });
+      card.appendChild(wrap);
+      document.getElementById('learnAsk').style.display='block';
+      status(st,'✅ 已讲完「'+m.name+'」，选个难度练一练');
+    }catch(e){
+      console.error('planTeach',e);
+      status(st,'生成失败：'+errMsg(e));
+    }finally{
+      setBusy(false);
+    }
+  }
+
+  /* ---------- 4) 分档练习 ---------- */
+  /* ---------- 用真题刷题（阅读） ---------- */
+  async function startBankRead(id, pi){
+    const st=document.getElementById('learnStatus');
+    status(st,'正在取这套真题…',true);
+    let p;
+    try{ p=await loadPaper(id); }
+    catch(e){ status(st,'取题失败：'+errMsg(e)); return false; }
+    if(!p.passages||!p.passages.length){ status(st,'这套没有阅读部分，可在题库里换一套'); return false; }
+    renderBankPassage(p, pi||0);
+    return true;
+  }
+
+  function renderBankPassage(p, pi){
+    const idx=pi||0;
+    const ps=p.passages[idx];
+    const card=appendStep('📄 真题阅读 · '+esc(p.year)+' 第'+p.set+'套 · '+esc(ps.title||'Passage'),'');
+    const bd=card.querySelector('.md-body');
+    const sel={};
+    const hasKey=(ps.questions||[]).some(q=>q.answer);
+    bd.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">'
+      +p.passages.map((x,i)=>'<button class="btn sm'+(i===idx?' pri':'')+'" data-ps="'+i+'">第 '+(i+1)+' 篇</button>').join('')
+      +'<span style="font-size:12px;color:var(--muted)">'+esc((p.label||'')+' · 共 '+p.passages.length+' 篇')+'</span></div>'
+      +'<p style="margin:0 0 8px;font-size:12.5px;color:var(--gold)">'+(hasKey
+          ?'本套收录了官方答案：选完选项立即判对错。'
+          :'本套官方答案未公开：选完后点「对答案（AI 解析）」，AI 会回原文逐题定位。')+'</p>'
+      +'<div style="max-height:300px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.85;white-space:pre-wrap">'+esc(ps.text||'')+'</div>'
+      +(ps.questions||[]).map((q,i)=>'<div class="quiz-q" data-q="'+i+'" style="margin-top:12px">'
+        +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">第 '+esc(String(q.no||i+1))+' 题</div>'
+        +'<div style="font-size:14px;margin-bottom:8px">'+esc(q.stem)+'</div>'
+        +'<div class="opts">'+(q.options||[]).map(o=>'<div class="opt-item" data-k="'+esc(o.k)+'">'+esc(o.k+'. '+o.v)+'</div>').join('')+'</div>'
+        +'<div class="judge" style="font-size:12.5px;margin-top:6px"></div>'
+        +'</div>').join('')
+      +'<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
+        +(hasKey?'':'<button class="btn pri sm" id="bankAns">🔍 对答案（AI 解析）</button>')
+        +'<button class="btn sm" id="bankNew">🔄 换一套真题</button>'
+      +'</div><div id="bankOut" style="margin-top:12px"></div>';
+
+    bd.querySelectorAll('.opt-item').forEach(o=>{
+      o.addEventListener('click',()=>{
+        const block=o.closest('[data-q]');
+        if(!block) return;
+        const q=ps.questions[+block.dataset.q];
+        block.querySelectorAll('.opt-item').forEach(x=>x.classList.remove('sel'));
+        o.classList.add('sel');
+        sel[block.dataset.q]=o.dataset.k;
+        if(q&&q.answer){   // 有官方答案：即时判对错
+          block.querySelectorAll('.opt-item').forEach(x=>{
+            if(x.dataset.k===q.answer) x.classList.add('correct');
+          });
+          if(o.dataset.k!==q.answer) o.classList.add('wrong');
+          block.querySelector('.judge').innerHTML=o.dataset.k===q.answer
+            ? '<span class="mark-ok">✔ 答对了</span>'
+            : '<span class="mark-no">✘ 正确答案是 '+esc(q.answer)+'</span>';
+        }
+      });
+    });
+    bd.querySelectorAll('[data-ps]').forEach(btn=>{
+      btn.addEventListener('click',()=>{ card.remove(); renderBankPassage(p,+btn.dataset.ps); });
+    });
+    bd.querySelector('#bankNew').addEventListener('click',()=>{
+      let id=randomPaperId();
+      if(!id){ bd.querySelector('#bankNew').disabled=true; return; }
+      if(id===p.id){ id=randomPaperId(); }   // 尽量换一套，别原地打转
+      card.remove(); startBankRead(id);
+    });
+
+    const ansBtn=bd.querySelector('#bankAns');
+    if(ansBtn) ansBtn.addEventListener('click',async()=>{
+      const out=bd.querySelector('#bankOut');
+      ansBtn.disabled=true;
+      out.innerHTML='<span style="color:var(--muted);font-size:13px">AI 正在回原文逐题定位…</span>';
+      try{
+        const qs=(ps.questions||[]).map((q,i)=>'Q'+(i+1)+'. '+q.stem+'\n'+(q.options||[]).map(o=>o.k+'. '+o.v).join('\n')).join('\n\n');
+        const mine=(ps.questions||[]).map((q,i)=>'Q'+(i+1)+'：'+(sel[i]||'未选')).join('；');
+        const raw=await llm([
+          {role:'system',content:'你是四六级阅读教研老师。下面是一篇真题原文和选择题，官方答案未公开。请逐题判断最可能的正确答案，并给出依据。\n'
+            +'题号只用我给的 Q1~Q5，不要写卷面题号。严格按下面格式输出，每组三行：\nQ1 答案：A\n定位：原文第X段“…原句…”\n理由：为什么选它、其他选项错在哪（一句话）'},
+          {role:'user',content:'【原文】\n'+ps.text+'\n\n【题目】\n'+qs+'\n\n学生作答：'+mine+'\n请开始逐题解析。'}
+        ],null);
+        // 把 Q1~Q5 映射回卷面真实题号，避免模型乱编题号
+        const fixed=String(raw).replace(/Q\s*([1-9])/g,(m,d)=>{
+          const q=(ps.questions||[])[+d-1];
+          return q?('第'+q.no+'题'):m;
+        });
+        out.innerHTML='<p style="color:var(--gold);font-size:12.5px;margin:0 0 8px">⚠️ 以下由 AI 依据原文推断，非官方答案，仅供参考。</p>'+renderMD(fixed);
+        renderMath(out);
+        ansBtn.disabled=false;
+      }catch(e){
+        out.innerHTML='<span style="color:var(--red);font-size:13px">解析失败：'+esc(errMsg(e))+'</span>';
+        ansBtn.disabled=false;
+      }
+    });
+  }
+
+  async function planPractice(diff){
+    if(learn.busy) return;
+    if(!plan.module){ alert('请先选一个模块'); return; }
+    const cur=diff||'基础';
+    planDiff=cur;
+    const st=document.getElementById('learnStatus');
+    // 阅读模块优先用真题库（真实原文 + 卷面原题）
+    if(plan.isLang && /阅读|read/i.test(plan.module) && plan.bank && plan.bank.total){
+      const id=randomPaperId();
+      if(id && await startBankRead(id)) return;
+    }
+    setBusy(true,'正在出「'+cur+'」题…');
+    const system='根据学科 '+plan.subject+'、模块 '+plan.module+'、学生水平 '+(plan.level||'中等')+'，出 4 道「'+cur+'」难度的题。\n'
+      +'严格按下面格式（不要额外文字）：\n'
+      +'[Q]\n题干（一句话，可含 $公式$）\nA. 选项\nB. 选项\nC. 选项\nD. 选项\n答案：A\n解析：2~3 句，说清为什么错在哪\n[END]\n'
+      +'（重复 4 次）\n'
+      +'理工类可以有计算/证明题，此时不用选项，写成「题干 / 答案 / 解析」三行；选择题必须有 A-D。\n'
+      +'不要在题干外输出思考过程。';
+    try{
+      const raw=await llm([{role:'system',content:system},
+        {role:'user',content:bookCtx(1200)+'\n\n模块：'+plan.module+'\n'+(plan.isLang?langStyleHint():acadStyleHint())}],tick(st));
+      const items=parsePlanQuiz(raw);
+      if(!items.length){
+        planFallback(st,raw,'出题格式没解析出来，可点「换一组同类题」再试。');
+      }else{
+        renderPractice(cur,items);
+        status(st,'✅ '+cur+'题已出好，点选项就能看对错和解析');
+      }
+    }catch(e){
+      console.error('planPractice',e);
+      status(st,'出题失败：'+errMsg(e));
+    }finally{
+      setBusy(false);
+    }
+  }
+
+  function parsePlanQuiz(raw){
+    const text=String(raw||'').replace(/\r/g,'');
+    const blocks=[];
+    const re=/\[Q\]([\s\S]*?)\[END\]/gi;
+    let m;
+    while((m=re.exec(text))!==null) blocks.push(m[1]);
+    if(!blocks.length){
+      text.split(/\[Q\]/i).slice(1).forEach(p=>blocks.push(p.replace(/\[\/?END\]/gi,'')));
+    }
+    if(!blocks.length&&text.trim()) blocks.push(text);
+    // 模型常多给或重复出题：去重并最多保留 4 题
+    const seenQ=new Set(), uniqQ=[];
+    for(const b of blocks){
+      const key=b.replace(/\s/g,'').slice(0,40);
+      if(seenQ.has(key)) continue;
+      seenQ.add(key); uniqQ.push(b);
+      if(uniqQ.length>=4) break;
+    }
+    blocks.length=0; blocks.push(...uniqQ);
+    return blocks.map(b=>{
+      const lines=b.split('\n').map(l=>l.trim()).filter(Boolean);
+      const stem=[], options=[];
+      let answer='', explain='', mode='stem';
+      lines.forEach(ln=>{
+        const t=ln.replace(/^[-*•]\s*/,'');
+        if(/^(答案[:：]|【答案】)/.test(t)){
+          answer=t.replace(/^答案[:：]\s*/,'').replace(/^【答案】\s*/,'');
+          const mm=answer.match(/解析[:：]\s*([\s\S]*)$/);
+          if(mm){ explain=mm[1].trim(); answer=answer.replace(/解析[:：][\s\S]*$/,'').trim(); }
+          mode='ans'; return;
+        }
+        if(/^解析[:：]/.test(t)){ explain=t.replace(/^解析[:：]\s*/,''); mode='ans'; return; }
+        if(mode==='ans'){ explain=explain?(explain+' '+t):t; return; }
+        if(/^[A-Da-d][.、)．]\s*/.test(t)){ options.push(t); mode='opt'; return; }
+        if(mode==='opt'){ if(options.length) options[options.length-1]+=' '+t; return; }
+        stem.push(t);
+      });
+      return {stem:stem.join('\n'),options:options,answer:answer,explain:explain};
+    }).filter(q=>q.stem||q.answer);
+  }
+
+  function renderPractice(diff,items){
+    const card=appendStep('🎯 '+diff+'练习 · 4 题','');
+    const bd=card.querySelector('.md-body');
+    const stats={right:0,wrong:0};
+    bd.innerHTML=items.map((q,i)=>{
+      return '<div class="quiz-q" data-q="'+i+'">'
+        +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">第 '+(i+1)+' 题</div>'
+        +renderMD(q.stem)
+        +(q.options.length
+          ? '<div class="opts">'+q.options.map(o=>'<div class="opt-item" data-k="'+esc((o.trim().charAt(0)||'').toUpperCase())+'">'+esc(o.trim())+'</div>').join('')+'</div>'
+          : '')
+        +'<div class="ai-ans"><div><b style="color:var(--green)">✅ 答案：</b>'+renderMD(q.answer||'（未给出）')+'</div>'
+        +(q.explain?'<div style="margin-top:6px"><b style="color:var(--gold)">解析：</b>'+renderMD(q.explain)+'</div>':'')
+        +'<div class="judge" style="margin-top:8px"></div></div>'
+        +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'
+        +'<button class="btn sm" data-check="'+i+'">👀 看答案</button>'
+        +'<button class="btn sm" data-ask="'+i+'">🙋 这题不会</button>'
+        +'</div></div>';
+    }).join('');
+    renderMath(bd);
+
+    bd.querySelectorAll('.opt-item').forEach(o=>{
+      o.addEventListener('click',()=>{
+        const block=o.closest('[data-q]');
+        if(!block||block.dataset.judged) return;
+        const q=items[+block.dataset.q];
+        const hit=String(q.answer||'').trim().match(/^([A-Da-d])/);
+        const ck=hit?hit[1].toUpperCase():'';
+        block.querySelectorAll('.opt-item').forEach(x=>{ if(ck&&x.dataset.k===ck) x.classList.add('correct'); });
+        o.classList.add('sel');
+        const judge=block.querySelector('.judge');
+        if(o.dataset.k===ck){
+          stats.right++;
+          judge.innerHTML='<span class="mark-ok">✔ 答对了</span>';
+        }else{
+          o.classList.add('wrong'); stats.wrong++;
+          judge.innerHTML='<span class="mark-no">✘ 选错了，正确答案是 '+esc(ck||'见答案')+'</span>';
+        }
+        block.dataset.judged='1';
+        block.querySelector('.ai-ans').classList.add('show');
+        const cb=block.querySelector('[data-check]');
+        if(cb) cb.disabled=true;
+        updateStat();
+      });
+    });
+    bd.querySelectorAll('[data-check]').forEach(btn=>btn.addEventListener('click',()=>{
+      const block=btn.closest('[data-q]');
+      block.querySelector('.ai-ans').classList.add('show');
+      block.dataset.judged='1';
+      btn.disabled=true;
+    }));
+    bd.querySelectorAll('[data-ask]').forEach(btn=>btn.addEventListener('click',()=>{
+      const q=items[+btn.dataset.ask];
+      learn.context='学生正在做「'+plan.module+'」的'+diff+'练习：\n'+q.stem
+        +'\n'+(q.options.length?q.options.join('\n')+'\n':'')+'标准答案：'+q.answer+'\n解析：'+q.explain;
+      document.getElementById('learnAskIn').value='这道题我不会，请先告诉我它在考什么，再一步一步讲出为什么是这个答案，最后总结这类题的解法。';
+      learnAsk();
+    }));
+
+    const foot=document.createElement('div');
+    foot.style.cssText='margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+    foot.innerHTML='<span data-stat style="font-size:13px;color:var(--muted)">本轮：答对 0 · 答错 0</span>';
+    const again=document.createElement('button');
+    again.className='btn sm';
+    again.textContent='🔄 换一组同类题';
+    again.addEventListener('click',()=>planPractice(diff));
+    foot.appendChild(again);
+    card.appendChild(foot);
+
+    function updateStat(){
+      const el=card.querySelector('[data-stat]');
+      if(el) el.textContent='本轮：答对 '+stats.right+' · 答错 '+stats.wrong;
+    }
+  }
+
+  async function learnAsk(){
+    const inp=document.getElementById('learnAskIn');
+    const q=inp.value.trim();
+    if(!q) return;
+    const btn=document.getElementById('learnAskBtn');
+    const msgs=document.getElementById('learnAskMsgs');
+    btn.disabled=true; btn.textContent='思考中…';
+    const qDiv=document.createElement('div');
+    qDiv.className='msg user'; qDiv.style.alignSelf='flex-end'; qDiv.textContent=q;
+    msgs.appendChild(qDiv);
+    inp.value='';
+    const isL=isLang(q);
+    const sys='你是一位大学课程辅导老师，正在给基础薄弱的学生答疑，目标是应付期末考试。学生当前在学「'+(learn.currentBranch||learn.topic)+'」。\n'
+      +(learn.context?('【学生此刻正看着的内容，请结合它回答】：\n'+learn.context+'\n'):'')
+      +zeroHint()+'\n'+(isL?langStyleHint():acadStyleHint())+'\n'
+      +'请：①先说结论，再拆步骤；②'+(isL?'涉及语法就写清结构骨架，并给 1~2 个对照例句（原文 + 中文）':'涉及公式就写清适用条件，并给 1 道小例题演示')
+      +'；③最后用一句"考试时这么做"收尾。如果学生说的"这题/这句"指代不明，就默认指上面给出的内容。';
+    try{
+      const ans=await llm([{role:'system',content:sys},{role:'user',content:q}]);
+      const aDiv=document.createElement('div');
+      aDiv.className='msg ai'; aDiv.style.alignSelf='flex-start';
+      aDiv.innerHTML='<div class="txt">'+renderMD(ans)+'</div>';
+      msgs.appendChild(aDiv);
+      renderMath(aDiv);
+      const contBtn=document.createElement('button');
+      contBtn.className='btn pri';
+      contBtn.style.cssText='align-self:flex-start;margin-top:4px;font-size:13px;padding:8px 16px';
+      contBtn.textContent='继续学习 · '+nextLabel()+' ▶';
+      contBtn.addEventListener('click',()=>learnContinue());
+      msgs.appendChild(contBtn);
+    }catch(e){ alert('提问失败：'+errMsg(e)); }
+    btn.disabled=false; btn.textContent='提问';
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+
+  function nextLabel(){
+    return plan.module?'再练一组题':'生成学习方案';
+  }
+  function learnContinue(){
+    if(plan.module) planPractice(planDiff||'基础');
+    else planGenerate();
+    document.getElementById('learnSteps').scrollIntoView({behavior:'smooth',block:'end'});
+  }
+
+  /* =========================================================
+     八、期末模拟卷 / 速记清单（语言卷 / 学科卷）
+     ========================================================= */
+  async function genPaper(){
+    const st=document.getElementById('examStatus');
+    const box=document.getElementById('examBox');
+    const btn=document.getElementById('paperBtn');
+    const isL=isLang(learn.topic||'');
+    box.innerHTML='';
+    status(st,'正在按课程范围出卷…',true);
+    btn.disabled=true;
+    const sections = isL
+      ? '## 一、单项选择（10 题，每题 2 分，共 20 分）\n## 二、选词/词形填空（10 空，每空 1 分，共 10 分）\n## 三、改错（5 题，每题 2 分，共 10 分）\n## 四、句型转换与翻译（5 题，每题 6 分，共 30 分）\n## 五、阅读理解（1 篇短文 + 5 题，每题 3 分，共 15 分）\n## 六、写作（1 题，15 分）'
+      : '## 一、单项选择题（10 题，每题 2 分，共 20 分）\n## 二、填空题（10 空，每空 1 分，共 10 分）\n## 三、计算题（4 题，每题 6 分，共 24 分）\n## 四、证明/简答题（3 题，每题 6 分，共 18 分）\n## 五、综合应用题（2 题，每题 14 分，共 28 分）';
+    const system='你是一位大学命题老师。请依据下面给出的课程资料出一份期末考试模拟卷，满分 100 分，考试时间 120 分钟。\n'
+      +'题型与分值（严格按此结构）：\n'+sections+'\n'
+      +'格式要求：用上面的二级标题分节；题目连续编号（1. 2. 3. …）；选择题选项单独成行写 A. B. C. D.；填空题与计算题的空用 ____ 表示；'+(isL?'被考语言保留原文，题目指令用简体中文。':'公式用 LaTeX $...$，数据要给全，答案唯一。')+'\n'
+      +'最后必须加一节 ## 参考答案与评分要点，给出全部答案、每题一句考点说明'+(isL?'、作文评分要点（内容/结构/语言三档）':'、关键步骤的分步给分点')+'。\n'
+      +'不要输出与试卷无关的说明文字。'+(isL?langStyleHint():acadStyleHint());
+    try{
+      const subj=plan.subject||((document.getElementById('learnIn')||{}).value||'').trim();
+      if(!subj){ status(st,'请先在上方输入科目（例如：数据结构）再出卷'); btn.disabled=false; return; }
+      const ctx=(plan.materials&&plan.materials.length?matCtxBlock(plan.materials):'')
+        +(plan.web&&plan.web.length?webCtxBlock(plan.web):'');
+      const raw=await llm([{role:'system',content:system},
+        {role:'user',content:'科目：'+subj+'\n'+ctx+'\n'+zeroHint()}],
+        n=>status(st,'正在出卷… 已输出 '+n+' 字',true));
+      renderPaper(raw);
+      status(st,'✅ 模拟卷已生成，做完再看「参考答案」');
+    }catch(e){
+      status(st,'生成失败：'+errMsg(e));
+    }finally{ btn.disabled=false; }
+  }
+
+  function renderPaper(raw){
+    const box=document.getElementById('examBox');
+    const text=String(raw);
+    const cut=text.search(/^##\s*参考答案/m);
+    const paper=cut>=0?text.slice(0,cut):text;
+    const ans=cut>=0?text.slice(cut):'';
+    box.innerHTML='';
+    const p=document.createElement('div');
+    p.className='step-card';
+    p.innerHTML='<div class="step-tag">📄 期末模拟卷</div><div class="md-body">'+renderMD(paper)+'</div>';
+    box.appendChild(p);
+    renderMath(p);
+    if(ans){
+      const a=document.createElement('div');
+      a.className='step-card';
+      a.innerHTML='<div class="step-tag">✅ 参考答案与评分要点</div><div class="md-body ans-body" style="display:none">'+renderMD(ans.replace(/^##\s*/m,''))+'</div>';
+      const b=document.createElement('button');
+      b.className='btn pri full'; b.style.marginTop='12px'; b.textContent='显示参考答案';
+      b.addEventListener('click',()=>{
+        const body=a.querySelector('.ans-body');
+        const show=body.style.display==='none';
+        body.style.display=show?'block':'none';
+        b.textContent=show?'隐藏参考答案':'显示参考答案';
+        if(show) renderMath(body);
+      });
+      a.appendChild(b);
+      box.appendChild(a);
+      renderMath(a);
+    }
+    box.scrollIntoView({behavior:'smooth',block:'end'});
+  }
+
+  async function genSheet(){
+    const st=document.getElementById('examStatus');
+    const box=document.getElementById('examBox');
+    const btn=document.getElementById('sheetBtn');
+    const isL=isLang(learn.topic||'');
+    status(st,'正在压缩成一页纸…',true);
+    btn.disabled=true;
+    const outline = isL
+      ? '## ① 必背结构骨架（语法/句型，一条一行，写成可直接套用的形式）\n## ② 高频固定搭配（词 + 中文，一条一行）\n## ③ 易错点清单（写成"别把 A 当成 B"这种提醒）\n## ④ 作文万能句（4~6 句，原文 + 中文）\n## ⑤ 考场时间分配（3 条建议）'
+      : '## ① 必背公式与适用条件（一条一行）\n## ② 核心定理与结论（一条一行，写清条件）\n## ③ 易错点清单（写成"别忘了……""不要漏……"）\n## ④ 解题模板（每种常考题型 1 条流程）\n## ⑤ 考场时间分配（3 条建议）';
+    const system='你是一位大学课程老师，正在给学生做考前 10 分钟速览。请把课程资料压缩成"一页纸速记清单"，只保留能直接提分的内容。\n'
+      +'输出结构（严格用二级标题）：\n'+outline+'\n'
+      +'要求：每条不超过 24 字，总量不超过 60 条，不解释、不写长例子，扫一眼就能记住。'+(isL?langStyleHint():acadStyleHint());
+    try{
+      const raw=await llm([{role:'system',content:system},{role:'user',content:bookCtx(1600)}],
+        n=>status(st,'正在生成清单… 已输出 '+n+' 字',true));
+      box.innerHTML='';
+      const card=document.createElement('div');
+      card.className='step-card';
+      card.innerHTML='<div class="step-tag">🧾 一页纸速记清单</div><div class="md-body">'+renderMD(raw)+'</div>';
+      box.appendChild(card);
+      renderMath(card);
+      status(st,'✅ 生成完成，考前扫一遍');
+    }catch(e){
+      status(st,'生成失败：'+errMsg(e));
+    }finally{ btn.disabled=false; }
+  }
+
+  /* =========================================================
+     九、导入：粘贴 / PDF（文字层 + OCR）/ 网页链接
+     ========================================================= */
+  async function postIngest(subject,title,text,url){
+    try{
+      const r=await fetch('/api/ingest',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({subject:subject,title:title,text:text||'',url:url||''})});
+      const j=await r.json().catch(()=>({}));
+      return r.ok?{ok:true,file:j.file}:{ok:false,msg:j.error||('HTTP '+r.status)};
+    }catch(e){ return {ok:false,msg:String(e.message||e)}; }
+  }
+  function ingestNote(subject,title,text){
+    postIngest(subject,title,text).then(r=>{
+      if(r.ok){
+        const box=document.getElementById('msgs');
+        if(box) addMsg('ai','📚 已同步到共享资料库（科目：<b>'+esc(subject)+'</b>）。之后输入这个科目，AI 会优先引用这份资料讲解。');
+      }
+    });
+  }
+  function importPaste(){
+    const title=document.getElementById('bookTitle').value.trim()||'未命名课程';
+    const text=document.getElementById('pasteText').value.trim();
+    if(!text){ alert('请先粘贴课程内容'); return; }
+    const list=loadBooks(); list.push({id:'c'+Date.now(),title,text});
+    saveBooks(list); currentBookId=list[list.length-1].id;
+    document.getElementById('pasteText').value=''; document.getElementById('bookTitle').value='';
+    renderBooks(); renderMode();
+    document.getElementById('msgs').innerHTML='';
+    addMsg('ai','已导入《'+esc(title)+'》，共 '+text.length+' 字。现在可以问我这一章怎么考，或回「🧩 拆解讲解」把考点拆开逐点学。');
+    ingestNote((plan.subject||title).trim(),title,text);
+    showTab('chat');
+  }
+  async function importLink(){
+    const url=document.getElementById('linkUrl').value.trim();
+    const titleEl=document.getElementById('bookTitle');
+    const title=(titleEl&&titleEl.value.trim())||url;
+    if(!/^https?:\/\//i.test(url)){ alert('请粘贴以 http 开头的网页链接'); return; }
+    const st=document.getElementById('pdfStatus');
+    status(st,'正在抓取网页正文…',true);
+    const r=await postIngest((plan.subject||title).trim(),title,'',url);
+    if(r.ok){
+      document.getElementById('linkUrl').value='';
+      status(st,'✅ 已存入资料库：'+r.file+'（科目：'+esc((plan.subject||title).trim())+'）');
+    }else{
+      status(st,'抓取失败：'+r.msg+'（需要 ≥200 字正文的页面，JS 动态页面抓不到）');
+    }
+  }
+
+  async function importPdf(){
+    const file=document.getElementById('pdfFile').files[0];
+    if(!file){ alert('请选择 PDF 文件'); return; }
+    const st=document.getElementById('pdfStatus');
+    const btn=document.getElementById('pdfBtn');
+    status(st,'正在读取 PDF…',true);
+    btn.disabled=true;
+    try{
+      const buf=await file.arrayBuffer();
+      const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      const total=pdf.numPages;
+      let text='';
+      for(let i=1;i<=total;i++){ const p=await pdf.getPage(i); const c=await p.getTextContent(); text+=c.items.map(it=>it.str).join(' ')+'\n'; }
+      const hasTextLayer=text.replace(/\s/g,'').length>30;
+      if(!hasTextLayer){
+        status(st,'检测到扫描版 PDF，启动 OCR 识别（较慢，请耐心）…',true);
+        let ocrText='';
+        for(let i=1;i<=total;i++){
+          status(st,'OCR 识别中：第 '+i+' / '+total+' 页…',true);
+          const page=await pdf.getPage(i);
+          const viewport=page.getViewport({scale:1.5});
+          const canvas=document.createElement('canvas');
+          canvas.width=viewport.width; canvas.height=viewport.height;
+          const ctx=canvas.getContext('2d');
+          await page.render({canvasContext:ctx,viewport}).promise;
+          const { data }=await Tesseract.recognize(canvas.toDataURL('image/png'),'chi_sim+eng',{logger:()=>{}});
+          ocrText+=(data&&data.text?data.text:'')+'\n';
+        }
+        text=ocrText;
+        if(text.replace(/\s/g,'').length<10){ status(st,'OCR 未能识别出文字（图片过于模糊，或为手写体）'); btn.disabled=false; return; }
+        status(st,'OCR 完成，共识别 '+text.length+' 字');
+      }else{
+        status(st,'已提取文字层，共 '+text.length+' 字');
+      }
+      const title=file.name.replace(/\.pdf$/i,'');
+      const list=loadBooks(); list.push({id:'c'+Date.now(),title,text:text.slice(0,30000)});
+      saveBooks(list); currentBookId=list[list.length-1].id;
+      btn.disabled=false;
+      renderBooks(); renderMode();
+      document.getElementById('msgs').innerHTML='';
+      addMsg('ai','已导入《'+esc(title)+'》（共 '+text.length+' 字）'+(hasTextLayer?'':'，已做 OCR 识别')+'。现在可以问我这一章怎么考，或回「🧩 拆解讲解」开始拆考点。');
+      ingestNote((plan.subject||title).trim(),title,text);
+      showTab('chat');
+    }catch(e){
+      status(st,'处理失败：'+e.message);
+      btn.disabled=false;
+    }
+  }
+
+  /* =========================================================
+     十、资源跳转（语言查词 / 学科题库）
+     ========================================================= */
+  function jump(site){
+    const el=document.getElementById('resKw');
+    const kw=(el&&el.value.trim())||(currentBook()?currentBook().title:'');
+    const k=encodeURIComponent(kw);
+    const map={
+      cambridge:'https://dictionary.cambridge.org/search/direct/?datasetsearch=english-chinese-simplified&q='+k,
+      merriam:'https://www.merriam-webster.com/dictionary/'+k,
+      ldoce:'https://www.ldoceonline.com/search?q='+k,
+      jisho:'https://jisho.org/search/'+k,
+      corpora:'https://www.english-corpora.org/coca/',
+      openstax:'https://openstax.org/search?q='+k,
+      mit:'https://ocw.mit.edu/search/?q='+k,
+      libretexts:'https://libretexts.org/',
+      khan:'https://www.khanacademy.org/search?page_search_query='+k,
+      examcoo:'https://www.examcoo.com/',
+      mooc:'https://www.icourse163.org/search.htm?search='+k
+    };
+    window.open(map[site]||'https://www.smartedu.cn','_blank');
+    return false;
+  }
+
+  /* =========================================================
+     十一、初始化
+     ========================================================= */
+  aiCfg=loadCfg();
+  renderAiForm();
+  renderModelBadge();
+  renderBooks();
+  renderMode();
+  autoDetectModel();
+
+  document.getElementById('chatIn').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMsg(); } });
+  document.getElementById('learnIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); planGenerate(); } });
+  document.getElementById('learnAskIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); learnAsk(); } });
+
+  window.showTab=showTab; window.planGenerate=planGenerate; window.planCustomize=planCustomize;
+  window.planTeach=planTeach; window.planPractice=planPractice;
+  window.learnAsk=learnAsk; window.learnContinue=learnContinue; window.nextLabel=nextLabel;
+  window.sendMsg=sendMsg; window.qchip=qchip; window.fillTopic=fillTopic;
+  window.genPaper=genPaper; window.genSheet=genSheet; window.importPaste=importPaste;
+  window.importPdf=importPdf; window.jump=jump;
+  window.setMode=setMode; window.renderMode=renderMode;
+  window.onProvChange=onProvChange; window.cfgDirty=cfgDirty; window.resetCfg=resetCfg;
+  window.fetchModels=fetchModels; window.testConn=testConn;
+</script>
+</body>
+</html>
